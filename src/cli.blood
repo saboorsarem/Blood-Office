@@ -125,9 +125,9 @@ fn convert_read_file(in_path: str, out_path: str) -> bool needs { std.sys.Fs } f
 }
 
 priv fn reader_handles(in_ext: str, out_ext: str) -> bool {
-    if out_ext != "md" && out_ext != "markdown" && out_ext != "txt" && out_ext != "json" { return false }
-    if in_ext == "pdf" { return true }
-    in_ext == "xlsx" || in_ext == "pptx"
+    if out_ext == "json" { return docread_supported(in_ext) }
+    if out_ext != "md" && out_ext != "markdown" && out_ext != "txt" { return false }
+    in_ext == "pdf" || in_ext == "xlsx" || in_ext == "pptx"
 }
 
 fn convert_any_file(in_path: str, out_path: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, OError } {

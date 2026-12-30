@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **macOS app for Intel Macs:** releases carry `Blood Office.app` for Intel as `blood-office-macos-x86_64.zip` (macOS 15+). Blood translates the app on Linux, and `scripts/build_macos_app.py --ir` builds it on an Intel Mac, where CI also tests it. A failure there does not hold back the other downloads.
+- `--convert input output.json` now writes the same document data as `read input --json` for DOCX, HTML, Markdown, plain text, CSV and TSV files.
 
 ## [0.16.0] - 2026-12-29
 

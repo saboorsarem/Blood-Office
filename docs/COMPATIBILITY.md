@@ -190,6 +190,8 @@ Paper Crimson, Ocean Blue, Forest Green, Dark Slate, and Solid Crimson are appli
 
 Native files are UTF-8 JSON, human-readable, and diff-friendly. They are the recommended format for lossless local storage and for fixtures in tests.
 
+For text extraction, `--convert input output.json` writes the same document record as `read input --json`. The reader accepts PDF, DOCX, XLSX, PPTX, HTML (`.html`, `.htm`), Markdown (`.md`, `.markdown`), TXT, CSV and TSV. This record contains text and metadata. Use the native formats above to keep the editable document model.
+
 ---
 
 ## 6. Verification
