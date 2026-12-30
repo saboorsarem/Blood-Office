@@ -67,7 +67,8 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Fenced code blocks (```` ``` ````) | Yes | Yes (Code style) |
 | `- ` / `* ` bullets, `1. ` numbered items | Yes | Yes |
 | Inline emphasis (`**bold**`, `*italic*`) | Markers stripped; paragraph stays plain | Yes, on non-heading paragraphs with the Bold/Italic flags |
-| Inline code, links, images, tables | Markers stripped; link text is kept, targets and images are dropped | No |
+| Inline code, links, images | Markers stripped; link text is kept, targets and images are dropped | No |
+| Pipe tables | Yes; cell text is kept as written, and a backslash-escaped pipe is read as a literal pipe | Yes; literal pipes in cells are backslash-escaped, line breaks become spaces |
 
 ### 2.3 PDF output details
 

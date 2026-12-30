@@ -389,10 +389,21 @@ pub fn writer_plain_text(d: WriterDoc) -> str {
     std.text.join(parts, "\n\n")
 }
 
+// Only backslashes running into a pipe are escape syntax; all others stay as written.
 fn md_cell_text(t: str) -> str {
-    let a = t.replace("|", "\\|")
-    let b = a.replace("\n", " ")
-    b.clone()
+    let out = ""
+    let from: u64 = 0
+    for i in 0..t.len() {
+        if t.byte(i) != '|' { continue }
+        let run = i
+        while run > from && t.byte(run - 1) == '\\' { run -= 1 }
+        out.push(t[from..i])
+        out.push(t[run..i])
+        out.push("\\|")
+        from = i + 1
+    }
+    out.push(t[from..t.len()])
+    out.replace("\n", " ")
 }
 
 fn table_markdown(t: WTable) -> str {
@@ -441,20 +452,33 @@ fn strip_md_inline(text: str) -> str {
     d.clone()
 }
 
-fn md_cell_from(text: str) -> WCell {
-    let a = text.trim()
-    let b = a.replace("\\|", "|")
-    WCell { text: b.clone() }
-}
-
+// Before a pipe, 2n backslashes mean n and a delimiter; 2n + 1 mean n and a literal pipe.
 fn md_split_row(line: str) -> Vec<str> {
-    let inner = if line.starts_with("|") { line[1..line.len()].clone() } else { line.clone() }
-    let inner2 = if inner.ends_with("|") { inner[0..inner.len() - 1].clone() } else { inner }
-    inner2.split("|")
+    let cells: Vec<str> = []
+    let cell = ""
+    let from: u64 = if line.starts_with("|") { 1 } else { 0 }
+    for i in from..line.len() {
+        if line.byte(i) != '|' { continue }
+        let run = i
+        while run > from && line.byte(run - 1) == '\\' { run -= 1 }
+        let slashes = i - run
+        cell.push(line[from..run + slashes / 2])
+        if slashes % 2 == 1 {
+            cell.push("|")
+        } else {
+            cells.push(cell.clone())
+            cell = ""
+        }
+        from = i + 1
+    }
+    if from < line.len() || !cell.is_empty() {
+        cell.push(line[from..line.len()])
+        cells.push(cell)
+    }
+    cells
 }
 
-fn md_row_is_separator(line: str) -> bool {
-    let cells = md_split_row(line)
+fn md_row_is_separator(cells: Vec<str>) -> bool {
     if cells.len() == 0 { return false }
     let all_sep = true
     for c in cells {
@@ -488,12 +512,12 @@ pub fn writer_from_markdown(text: str, title: str) -> WriterDoc {
         }
         if line.starts_with("|") && line.len() > 2 {
             let cells_raw = md_split_row(line)
-            if md_row_is_separator(line) {
+            if md_row_is_separator(cells_raw) {
                 if grid_pending { grid_header = true }
                 continue
             }
             let row: Vec<WCell> = []
-            for cr in cells_raw { row.push(md_cell_from(cr)) }
+            for cr in cells_raw { row.push(WCell { text: cr.trim().clone() }) }
             grid_rows.push(row)
             grid_pending = true
             continue
