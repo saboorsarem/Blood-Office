@@ -11,7 +11,7 @@
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Letöltések](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![Licenc: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.26](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Projektoldal](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Natív asztali irodai csomag — Writer, Calc és Slides —, amely a [Blood](https://github.com/anomalyco/blood) programozási nyelven készült.**
@@ -28,7 +28,7 @@
 
 A Blood Office három teljes dokumentumstúdiót futtat egy GPU-gyorsított ablakban, a Blood saját `ui` / `ui.app` / `ui.desktop` csomagjaira építve (Win32 + Direct3D 12 + DirectWrite Windowson). A dokumentummodellek, a táblázat képletmotorja, az OpenXML kodekek, a CSV/Markdown támogatás és a PDF 1.4 író tisztán Blood forrásfájlok — nincs Electron, nincs böngészőmotor, nincs C# vagy Python futtatókörnyezet az alkalmazásban.
 
-> **A nyelv állapota:** a Blood pre-alpha. A Blood Office a fordítót és a csomagokat **`0.0.26`** verzióra rögzíti a `package.blood`-ban és a `package.lock`-ban.
+> **A nyelv állapota:** a Blood pre-alpha. A Blood Office a fordítót és a csomagokat **`0.0.28`** verzióra rögzíti a `package.blood`-ban és a `package.lock`-ban.
 
 
 ---
@@ -138,7 +138,7 @@ Kilépési kódok: `0` siker, `1` konverziós vagy I/O hiba, `2` érvénytelen h
 
 ## Fordítás forráskódból
 
-A Blood csomagkezelője a `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` csomagokat az `anomalyco/blood` repóból tölti, a `v0.0.26` tagen (`source: .Blood`, rögzítve a `package.lock`-ban). A `pdf` csak teszt függőség, az exportált PDF-ek keresztellenőrzésére szolgál.
+A Blood csomagkezelője a `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` csomagokat az `anomalyco/blood` repóból tölti, a `v0.0.28` tagen (`source: .Blood`, rögzítve a `package.lock`-ban). A `pdf` csak teszt függőség, az exportált PDF-ek keresztellenőrzésére szolgál.
 
 ### Windows — Visual Studio C++ Build Tools (szokásos folyamat)
 
@@ -301,4 +301,4 @@ Issue-k és pull requestek szívesen látottak. Kezdje a [CONTRIBUTING.md](../..
 
 [MIT licenc](../../LICENSE).
 
-A [Blood](https://github.com/anomalyco/blood) nyelvi ökoszisztémához készült (a Blood MIT licencű, `anomalyco/blood`, fordító és csomagok `v0.0.26`). A Blood hivatalos `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` futtató csomagjait, valamint a `pdf` csomagot használja tesztellenőrzéshez.
+A [Blood](https://github.com/anomalyco/blood) nyelvi ökoszisztémához készült (a Blood MIT licencű, `anomalyco/blood`, fordító és csomagok `v0.0.28`). A Blood hivatalos `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` futtató csomagjait, valamint a `pdf` csomagot használja tesztellenőrzéshez.

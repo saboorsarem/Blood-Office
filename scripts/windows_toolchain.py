@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Windows native build/test helper for Blood Office (Blood v0.0.26).
+Windows native build/test helper for Blood Office (Blood v0.0.28).
 
 On Windows machines with full Visual Studio C++ Build Tools (MSVC CRT + headers),
 run inside a "x64 Native Tools Command Prompt" using plain `blood` commands.

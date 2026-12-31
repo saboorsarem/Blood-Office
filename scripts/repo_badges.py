@@ -146,7 +146,7 @@ def toolchain_version() -> str:
         match = re.search(r'toolchain:\s*"([^"]+)"', package.read_text(encoding="utf-8"))
         if match:
             return match.group(1)
-    return "0.0.26"
+    return "0.0.28"
 
 
 def package_version() -> str:

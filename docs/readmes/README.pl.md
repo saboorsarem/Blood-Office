@@ -11,7 +11,7 @@
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Pobrania](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![Licencja: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.26](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Strona projektu](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Natywny pakiet biurowy na pulpit — Writer, Calc i Slides — napisany w języku programowania [Blood](https://github.com/anomalyco/blood).**
@@ -28,7 +28,7 @@
 
 Blood Office uruchamia trzy pełne studia dokumentów w jednym oknie z akceleracją GPU, oparte na natywnych pakietach Blood `ui` / `ui.app` / `ui.desktop` (Win32 + Direct3D 12 + DirectWrite w Windows). Modele dokumentów, silnik formuł arkusza kalkulacyjnego, kodeki OpenXML, obsługa CSV/Markdown i generator PDF 1.4 to czyste pliki źródłowe Blood — bez Electrona, bez silnika przeglądarki, bez środowiska C# ani Pythona w aplikacji.
 
-> **Status języka:** Blood jest w wersji pre-alpha. Blood Office przypina kompilator i pakiety do wersji **`0.0.26`** w `package.blood` i `package.lock`.
+> **Status języka:** Blood jest w wersji pre-alpha. Blood Office przypina kompilator i pakiety do wersji **`0.0.28`** w `package.blood` i `package.lock`.
 
 
 ---
@@ -138,7 +138,7 @@ Kody wyjścia: `0` — sukces, `1` — błąd konwersji lub wejścia/wyjścia, `
 
 ## Budowanie ze źródeł
 
-Menedżer pakietów Blood pobiera `ui`, `ui.app`, `ui.desktop`, `zip` i `xml` z `anomalyco/blood` w tagu `v0.0.26` (`source: .Blood`, zablokowane w `package.lock`). `pdf` to zależność wyłącznie do testów, używana do weryfikacji krzyżowej eksportowanych plików PDF.
+Menedżer pakietów Blood pobiera `ui`, `ui.app`, `ui.desktop`, `zip` i `xml` z `anomalyco/blood` w tagu `v0.0.28` (`source: .Blood`, zablokowane w `package.lock`). `pdf` to zależność wyłącznie do testów, używana do weryfikacji krzyżowej eksportowanych plików PDF.
 
 ### Windows — Visual Studio C++ Build Tools (standardowy przepływ)
 
@@ -301,4 +301,4 @@ Issues i pull requesty są mile widziane. Zacznij od [CONTRIBUTING.md](../../CON
 
 [Licencja MIT](../../LICENSE).
 
-Zbudowane dla ekosystemu języka [Blood](https://github.com/anomalyco/blood) (Blood jest na licencji MIT, `anomalyco/blood`, kompilator i pakiety `v0.0.26`). Używa oficjalnych pakietów środowiskowych Blood `ui`, `ui.app`, `ui.desktop`, `zip` i `xml` oraz pakietu `pdf` do weryfikacji testowej.
+Zbudowane dla ekosystemu języka [Blood](https://github.com/anomalyco/blood) (Blood jest na licencji MIT, `anomalyco/blood`, kompilator i pakiety `v0.0.28`). Używa oficjalnych pakietów środowiskowych Blood `ui`, `ui.app`, `ui.desktop`, `zip` i `xml` oraz pakietu `pdf` do weryfikacji testowej.

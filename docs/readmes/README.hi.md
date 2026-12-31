@@ -11,7 +11,7 @@
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![License: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.26](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **एक नेटिव डेस्कटॉप ऑफ़िस सुइट — Writer, Calc और Slides — जो [Blood](https://github.com/anomalyco/blood) प्रोग्रामिंग भाषा में लिखा गया है।**
@@ -28,7 +28,7 @@
 
 Blood Office, Blood के अपने `ui` / `ui.app` / `ui.desktop` पैकेजों पर (Windows पर Win32 + Direct3D 12 + DirectWrite), एक GPU-त्वरित विंडो के भीतर तीन पूर्ण दस्तावेज़ स्टूडियो चलाता है। दस्तावेज़ मॉडल, स्प्रेडशीट फ़ॉर्मूला इंजन, OpenXML कोडेक, CSV/Markdown समर्थन और PDF 1.4 राइटर शुद्ध Blood स्रोत फ़ाइलें हैं — ऐप में न Electron है, न ब्राउज़र इंजन, और न ही C# या Python रनटाइम।
 
-> **भाषा की स्थिति:** Blood प्री-अल्फ़ा है। Blood Office, `package.blood` और `package.lock` में कंपाइलर और पैकेजों को **`0.0.26`** पर पिन करता है।
+> **भाषा की स्थिति:** Blood प्री-अल्फ़ा है। Blood Office, `package.blood` और `package.lock` में कंपाइलर और पैकेजों को **`0.0.28`** पर पिन करता है।
 
 
 ---
@@ -138,7 +138,7 @@ blood-office --help                    Show help
 
 ## सोर्स से बिल्ड करना
 
-Blood का पैकेज मैनेजर `ui`, `ui.app`, `ui.desktop`, `zip` और `xml` को `anomalyco/blood` से टैग `v0.0.26` पर लाता है (`source: .Blood`, `package.lock` में लॉक)। `pdf` केवल-टेस्ट वाली निर्भरता है, जिसका उपयोग निर्यातित PDF की क्रॉस-जाँच के लिए होता है।
+Blood का पैकेज मैनेजर `ui`, `ui.app`, `ui.desktop`, `zip` और `xml` को `anomalyco/blood` से टैग `v0.0.28` पर लाता है (`source: .Blood`, `package.lock` में लॉक)। `pdf` केवल-टेस्ट वाली निर्भरता है, जिसका उपयोग निर्यातित PDF की क्रॉस-जाँच के लिए होता है।
 
 ### Windows — Visual Studio C++ Build Tools (मानक तरीका)
 
@@ -301,4 +301,4 @@ Blood Office एक ठोस नेटिव एप्लिकेशन है
 
 [MIT लाइसेंस](../../LICENSE)।
 
-[Blood](https://github.com/anomalyco/blood) भाषा इकोसिस्टम के लिए बनाया गया (Blood MIT-लाइसेंस्ड है, `anomalyco/blood`, कंपाइलर और पैकेज `v0.0.26`)। Blood के आधिकारिक `ui`, `ui.app`, `ui.desktop`, `zip` और `xml` रनटाइम पैकेजों का और टेस्ट सत्यापन के लिए `pdf` पैकेज का उपयोग करता है।
+[Blood](https://github.com/anomalyco/blood) भाषा इकोसिस्टम के लिए बनाया गया (Blood MIT-लाइसेंस्ड है, `anomalyco/blood`, कंपाइलर और पैकेज `v0.0.28`)। Blood के आधिकारिक `ui`, `ui.app`, `ui.desktop`, `zip` और `xml` रनटाइम पैकेजों का और टेस्ट सत्यापन के लिए `pdf` पैकेज का उपयोग करता है।

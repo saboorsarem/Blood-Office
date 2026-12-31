@@ -11,7 +11,7 @@
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![الرخصة: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.26](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![موقع المشروع](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **حزمة برامج مكتبية أصلية لسطح المكتب — Writer وCalc وSlides — مكتوبة بلغة البرمجة [Blood](https://github.com/anomalyco/blood).**
@@ -28,7 +28,7 @@
 
 يعمل Blood Office بثلاثة استوديوهات كاملة للمستندات داخل نافذة واحدة مُسرَّعة عبر GPU، اعتمادًا على حزم Blood نفسها `ui` / `ui.app` / `ui.desktop` (Win32 + Direct3D 12 + DirectWrite على ويندوز). نماذج المستندات ومحرك صيغ جداول البيانات ومرمِّزات OpenXML ودعم CSV/Markdown وكاتب PDF 1.4 كلها ملفات مصدر Blood خالصة — بلا Electron، وبلا محرك متصفح، وبلا بيئة تشغيل C#‎ أو Python داخل التطبيق.
 
-> **حالة اللغة:** لغة Blood ما تزال في مرحلة ما قبل الإصدار الأول (pre-alpha). يثبّت Blood Office المترجم والحزم عند الإصدار **`0.0.26`** في `package.blood` و`package.lock`.
+> **حالة اللغة:** لغة Blood ما تزال في مرحلة ما قبل الإصدار الأول (pre-alpha). يثبّت Blood Office المترجم والحزم عند الإصدار **`0.0.28`** في `package.blood` و`package.lock`.
 
 
 ---
@@ -138,7 +138,7 @@ blood-office --help                    Show help
 
 ## البناء من المصدر
 
-يجلب مدير الحزم في Blood الحزم `ui` و`ui.app` و`ui.desktop` و`zip` و`xml` من `anomalyco/blood` عند الوسم `v0.0.26` (`source: .Blood`، مثبّتة في `package.lock`). أما `pdf` فهي تبعية مخصصة للاختبار تُستخدم للتحقق المتقاطع من ملفات PDF المُصدَّرة.
+يجلب مدير الحزم في Blood الحزم `ui` و`ui.app` و`ui.desktop` و`zip` و`xml` من `anomalyco/blood` عند الوسم `v0.0.28` (`source: .Blood`، مثبّتة في `package.lock`). أما `pdf` فهي تبعية مخصصة للاختبار تُستخدم للتحقق المتقاطع من ملفات PDF المُصدَّرة.
 
 ### Windows — Visual Studio C++ Build Tools (المسار القياسي)
 
@@ -301,4 +301,4 @@ Blood Office تطبيق أصلي ضخم الحجم، وليس نسخة مكتم�
 
 [رخصة MIT](../../LICENSE).
 
-مبني لمنظومة لغة [Blood](https://github.com/anomalyco/blood) (Blood مرخَّصة بموجب MIT، `anomalyco/blood`، المترجم والحزم `v0.0.26`). يستخدم حزم التشغيل الرسمية من Blood: `ui` و`ui.app` و`ui.desktop` و`zip` و`xml`، وحزمة `pdf` للتحقق في الاختبارات.
+مبني لمنظومة لغة [Blood](https://github.com/anomalyco/blood) (Blood مرخَّصة بموجب MIT، `anomalyco/blood`، المترجم والحزم `v0.0.28`). يستخدم حزم التشغيل الرسمية من Blood: `ui` و`ui.app` و`ui.desktop` و`zip` و`xml`، وحزمة `pdf` للتحقق في الاختبارات.

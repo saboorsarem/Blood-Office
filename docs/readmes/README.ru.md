@@ -11,7 +11,7 @@
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Загрузки](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![Лицензия: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.26](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Сайт проекта](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Нативный офисный пакет для рабочего стола — Writer, Calc и Slides — написанный на языке программирования [Blood](https://github.com/anomalyco/blood).**
@@ -28,7 +28,7 @@
 
 Blood Office — три полноценные студии документов в одном окне с ускорением на GPU, построенные на собственных пакетах Blood `ui` / `ui.app` / `ui.desktop` (Win32 + Direct3D 12 + DirectWrite в Windows). Модели документов, движок формул электронной таблицы, кодеки OpenXML, поддержка CSV/Markdown и генератор PDF 1.4 — чистые исходные файлы Blood: ни Electron, ни браузерного движка, ни среды выполнения C# или Python в приложении.
 
-> **Статус языка:** Blood находится в пре-альфа-стадии. Blood Office закрепляет компилятор и пакеты на версии **`0.0.26`** в `package.blood` и `package.lock`.
+> **Статус языка:** Blood находится в пре-альфа-стадии. Blood Office закрепляет компилятор и пакеты на версии **`0.0.28`** в `package.blood` и `package.lock`.
 
 
 ---
@@ -138,7 +138,7 @@ blood-office --help                    Show help
 
 ## Сборка из исходного кода
 
-Менеджер пакетов Blood загружает `ui`, `ui.app`, `ui.desktop`, `zip` и `xml` из `anomalyco/blood` по тегу `v0.0.26` (`source: .Blood`, зафиксировано в `package.lock`). `pdf` — зависимость только для тестов, используемая для перекрёстной проверки экспортируемых PDF-файлов.
+Менеджер пакетов Blood загружает `ui`, `ui.app`, `ui.desktop`, `zip` и `xml` из `anomalyco/blood` по тегу `v0.0.28` (`source: .Blood`, зафиксировано в `package.lock`). `pdf` — зависимость только для тестов, используемая для перекрёстной проверки экспортируемых PDF-файлов.
 
 ### Windows — Visual Studio C++ Build Tools (стандартный сценарий)
 
@@ -301,4 +301,4 @@ Issues и pull request'ы приветствуются. Начните с [CONTR
 
 [Лицензия MIT](../../LICENSE).
 
-Создано для экосистемы языка [Blood](https://github.com/anomalyco/blood) (Blood лицензирован по MIT, `anomalyco/blood`, компилятор и пакеты `v0.0.26`). Используются официальные рантайм-пакеты Blood `ui`, `ui.app`, `ui.desktop`, `zip` и `xml`, а также пакет `pdf` для тестовой проверки.
+Создано для экосистемы языка [Blood](https://github.com/anomalyco/blood) (Blood лицензирован по MIT, `anomalyco/blood`, компилятор и пакеты `v0.0.28`). Используются официальные рантайм-пакеты Blood `ui`, `ui.app`, `ui.desktop`, `zip` и `xml`, а также пакет `pdf` для тестовой проверки.

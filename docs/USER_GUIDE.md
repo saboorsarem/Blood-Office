@@ -30,7 +30,7 @@ On Windows, download `blood-office-windows-x86_64.zip` from the [latest release]
 +-----------------------------------------------------------------------+
 | Studio workspace (Writer page / Calc grid / Slides rail + canvas)     |
 +-----------------------------------------------------------------------+
-| ● status message            Blood 0.0.26 • Native GPU UI ...  v0.3.0  |
+| ● status message            Blood 0.0.28 • Native GPU UI ...  v0.3.0  |
 +-----------------------------------------------------------------------+
 ```
 

@@ -13,7 +13,7 @@ body:
     attributes:
       label: Blood Office version
       description: Output of `blood-office --version`.
-      placeholder: Blood Office 0.3.0 (built with Blood 0.0.26)
+      placeholder: Blood Office 0.3.0 (built with Blood 0.0.28)
     validations:
       required: true
   - type: dropdown

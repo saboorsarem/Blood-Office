@@ -11,7 +11,7 @@
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Stažení](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![Licence: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.26](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Stránka projektu](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Nativní kancelářský balík pro desktop — Writer, Calc a Slides — napsaný v programovacím jazyce [Blood](https://github.com/anomalyco/blood).**
@@ -28,7 +28,7 @@
 
 Blood Office provozuje tři plná studia dokumentů v jednom okně s akcelerací GPU, postavená na vlastních balíčcích Blood `ui` / `ui.app` / `ui.desktop` (Win32 + Direct3D 12 + DirectWrite ve Windows). Modely dokumentů, formulový engine tabulkového kalkulátoru, kodeky OpenXML, podpora CSV/Markdown i zapisovač PDF 1.4 jsou čisté zdrojové soubory Blood — žádný Electron, žádný prohlížečový engine, žádné prostředí C# ani Python v aplikaci.
 
-> **Stav jazyka:** Blood je ve fázi pre-alpha. Blood Office pinnuje kompilátor i balíčky na verzi **`0.0.26`** v `package.blood` a `package.lock`.
+> **Stav jazyka:** Blood je ve fázi pre-alpha. Blood Office pinnuje kompilátor i balíčky na verzi **`0.0.28`** v `package.blood` a `package.lock`.
 
 
 ---
@@ -138,7 +138,7 @@ Návratové kódy: `0` úspěch, `1` chyba konverze nebo vstupu/výstupu, `2` ne
 
 ## Sestavení ze zdrojů
 
-Správce balíčků Blood stahuje `ui`, `ui.app`, `ui.desktop`, `zip` a `xml` z `anomalyco/blood` ve značce `v0.0.26` (`source: .Blood`, uzamčeno v `package.lock`). `pdf` je závislost jen pro testy, používaná ke zkřížové kontrole exportovaných PDF.
+Správce balíčků Blood stahuje `ui`, `ui.app`, `ui.desktop`, `zip` a `xml` z `anomalyco/blood` ve značce `v0.0.28` (`source: .Blood`, uzamčeno v `package.lock`). `pdf` je závislost jen pro testy, používaná ke zkřížové kontrole exportovaných PDF.
 
 ### Windows — Visual Studio C++ Build Tools (standardní postup)
 
@@ -301,4 +301,4 @@ Issues a pull requesty jsou vítány. Začněte u [CONTRIBUTING.md](../../CONTRI
 
 [Licence MIT](../../LICENSE).
 
-Vytvořeno pro ekosystém jazyka [Blood](https://github.com/anomalyco/blood) (Blood je licencován pod MIT, `anomalyco/blood`, kompilátor a balíčky `v0.0.26`). Používá oficiální runtime balíčky Blood `ui`, `ui.app`, `ui.desktop`, `zip` a `xml` a balíček `pdf` pro testovací ověření.
+Vytvořeno pro ekosystém jazyka [Blood](https://github.com/anomalyco/blood) (Blood je licencován pod MIT, `anomalyco/blood`, kompilátor a balíčky `v0.0.28`). Používá oficiální runtime balíčky Blood `ui`, `ui.app`, `ui.desktop`, `zip` a `xml` a balíček `pdf` pro testovací ověření.

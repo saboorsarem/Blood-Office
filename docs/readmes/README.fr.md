@@ -11,7 +11,7 @@
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Téléchargements](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![Licence : MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.26](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Site du projet](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Une suite bureautique native pour le bureau — Writer, Calc et Slides — écrite dans le langage de programmation [Blood](https://github.com/anomalyco/blood).**
@@ -28,7 +28,7 @@
 
 Blood Office exécute trois studios complets de création de documents dans une seule fenêtre à accélération GPU, sur les paquets `ui` / `ui.app` / `ui.desktop` de Blood lui-même (Win32 + Direct3D 12 + DirectWrite sous Windows). Les modèles de documents, le moteur de formules du tableur, les codecs OpenXML, la prise en charge de CSV/Markdown et le générateur PDF 1.4 sont des fichiers sources Blood purs — pas d'Electron, pas de moteur de navigateur, pas de runtime C# ou Python dans l'application.
 
-> **Statut du langage :** Blood est en pré-alpha. Blood Office épingle le compilateur et les paquets sur **`0.0.26`** dans `package.blood` et `package.lock`.
+> **Statut du langage :** Blood est en pré-alpha. Blood Office épingle le compilateur et les paquets sur **`0.0.28`** dans `package.blood` et `package.lock`.
 
 
 ---
@@ -138,7 +138,7 @@ Codes de sortie : `0` succès, `1` échec de conversion ou d'E/S, `2` utilisatio
 
 ## Compilation à partir des sources
 
-Le gestionnaire de paquets de Blood récupère `ui`, `ui.app`, `ui.desktop`, `zip` et `xml` depuis `anomalyco/blood` à l'étiquette `v0.0.26` (`source: .Blood`, verrouillé dans `package.lock`). `pdf` est une dépendance réservée aux tests, utilisée pour recouper les PDF exportés.
+Le gestionnaire de paquets de Blood récupère `ui`, `ui.app`, `ui.desktop`, `zip` et `xml` depuis `anomalyco/blood` à l'étiquette `v0.0.28` (`source: .Blood`, verrouillé dans `package.lock`). `pdf` est une dépendance réservée aux tests, utilisée pour recouper les PDF exportés.
 
 ### Windows — Visual Studio C++ Build Tools (flux standard)
 
@@ -301,4 +301,4 @@ Les issues et les pull requests sont les bienvenues. Commencez par [CONTRIBUTING
 
 [Licence MIT](../../LICENSE).
 
-Conçu pour l'écosystème du langage [Blood](https://github.com/anomalyco/blood) (Blood est sous licence MIT, `anomalyco/blood`, compilateur et paquets `v0.0.26`). Utilise les paquets d'exécution officiels de Blood `ui`, `ui.app`, `ui.desktop`, `zip` et `xml`, ainsi que le paquet `pdf` pour la vérification des tests.
+Conçu pour l'écosystème du langage [Blood](https://github.com/anomalyco/blood) (Blood est sous licence MIT, `anomalyco/blood`, compilateur et paquets `v0.0.28`). Utilise les paquets d'exécution officiels de Blood `ui`, `ui.app`, `ui.desktop`, `zip` et `xml`, ainsi que le paquet `pdf` pour la vérification des tests.

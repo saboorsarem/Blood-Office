@@ -1,6 +1,6 @@
 # GenOffice Writer Feature Port — Gap Analysis
 
-Status against **Blood Office v0.5.0** (`src/`, Blood 0.0.26, pure Blood, Win32 + D3D12 + DirectWrite).
+Status against **Blood Office v0.5.0** (`src/`, Blood 0.0.28, pure Blood, Win32 + D3D12 + DirectWrite).
 Every row names the real file(s) and function(s) in this repository. Registered against the 46-test VM suite.
 
 Legend: **Shipped** = already in the repo · **Partial** = some of the capability exists · **Missing** = nothing yet · **Out of scope** = conflicts with the port's hard rules (AI, web runtime, trademarks).
@@ -283,7 +283,7 @@ Landed in 0.8.0:
 Landed in 0.9.0:
 
 - Slides: picture shapes with embedded media parts, table shapes (DrawingML tables), group containers with group/ungroup and group-aware transforms; PPTX round trip for all three.
-- Toolchain: the repo is pinned to Blood 0.0.26.
+- Toolchain: the repo is pinned to Blood 0.0.28.
 
 ### Still deferred or blocked after v0.9.0
 
@@ -324,7 +324,7 @@ Landed in 0.10.0 (pure Blood, VM-tested):
 
 Landed in 0.11.0:
 
-- **Local native build restored under Blood 0.0.26:** `build-support/win/include/d3d12.h` now re-declares the descriptor-heap vtable with the out-pointer ABI that Blood 0.0.26 and D3D12Core use, so `python scripts/windows_toolchain.py build` produces a TLS-verified `blood-office.exe` on this machine (the generated binary reports 0.11.0 and passes `validate_samples` 40/40).
+- **Local native build restored under Blood 0.0.28:** `build-support/win/include/d3d12.h` now re-declares the descriptor-heap vtable with the out-pointer ABI that Blood 0.0.28 and D3D12Core use, so `python scripts/windows_toolchain.py build` produces a TLS-verified `blood-office.exe` on this machine (the generated binary reports 0.11.0 and passes `validate_samples` 40/40).
 - **Slides nested groups:** a `GroupNode` tree on `Slide`, nested group/ungroup, subtree bounds/scale/move and recursive `p:grpSp` export + import; inspector shows the group path.
 - **Canvas verification:** `--demo-slides` loads a showcase deck with a picture and table; the offscreen Present render paints the picture (fill crop) and the bordered table with its bold header.
 - **Tests:** 102 VM tests.
@@ -347,7 +347,7 @@ Landed in 0.11.0:
 - **PDF images and hyperlinks — BLOCKED:** the Writer model (`WPara`) has no image or hyperlink field, so there is nothing to place into a PDF XObject or link annotation. Adding them means extending the DOCX import/export and the Writer model first; the PDF writer already wraps table cells and writes an outline of Title/Heading 1/Heading 2 paragraphs.
 - **PDF font embedding — BLOCKED in pure Blood for this batch:** the writer uses the 14 PDF base fonts (Helvetica, Helvetica-Bold, Helvetica-Oblique, Courier) with WinAnsi encoding. Embedding a subset needs a TrueType parser and a CID/Widths table; out of scope here.
 - **Excel PivotTable cache — BLOCKED (unchanged):** the native pivot summary sheet is exported as a plain sheet; `pivotCacheDefinition`/`pivotCacheRecords` parts are not written.
-- **macOS — pending:** branch `macos-local` (rebuilt on 0.0.26) carries `scripts/build-macos.sh` and `.github/workflows/macos.yml`; the hosted macOS runner has not scheduled, so no macOS asset is published.
+- **macOS — pending:** branch `macos-local` (rebuilt on 0.0.28) carries `scripts/build-macos.sh` and `.github/workflows/macos.yml`; the hosted macOS runner has not scheduled, so no macOS asset is published.
 
 ## 0.14.0 — Linux support
 
