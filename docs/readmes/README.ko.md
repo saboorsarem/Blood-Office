@@ -10,6 +10,7 @@
 [![Linux](../assets/badges/linux.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![다운로드 수](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
+[![스타](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![라이선스: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![프로젝트 사이트](../assets/badges/site.svg)](https://saboorsarem.com)

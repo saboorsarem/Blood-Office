@@ -10,6 +10,7 @@
 [![Linux](../assets/badges/linux.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![ダウンロード数](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
+[![スター](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![ライセンス: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![プロジェクトサイト](../assets/badges/site.svg)](https://saboorsarem.com)

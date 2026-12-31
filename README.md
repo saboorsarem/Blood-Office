@@ -10,6 +10,7 @@
 [![Linux](docs/assets/badges/linux.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![macOS](docs/assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Downloads](docs/assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
+[![GitHub stars](docs/assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![License: MIT](docs/assets/badges/license.svg)](LICENSE)
 [![Blood 0.0.28](docs/assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](docs/assets/badges/site.svg)](https://saboorsarem.com)
@@ -363,6 +364,8 @@ Blood Office is a member project of [Build on Blood](https://github.com/build-on
 ---
 
 ## Star history
+
+**170 stars** on GitHub — thank you to everyone who has starred Blood Office. Star the repository or follow the chart below to see how the community is growing.
 
 <p align="center">
   <picture>

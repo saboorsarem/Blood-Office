@@ -10,6 +10,7 @@
 [![Linux](../assets/badges/linux.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![macOS](../assets/badges/macos.svg)](https://github.com/saboorsarem/Blood-Office/releases/latest)
 [![Pobrania](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
+[![gwiazdki](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![Licencja: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Strona projektu](../assets/badges/site.svg)](https://saboorsarem.com)

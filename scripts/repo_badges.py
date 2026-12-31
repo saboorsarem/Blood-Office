@@ -32,6 +32,7 @@ COLORS = {
     "site": "#2B6CB0",
     "blood": "#D62839",
     "orange": "#fe7d37",
+    "stars": "#c9911f",
 }
 
 
@@ -169,6 +170,15 @@ def latest_stable_release(repo: str, token: str) -> str:
     return "v" + package_version()
 
 
+def star_count(repo: str, token: str) -> int | None:
+    try:
+        info = api_get(f"https://api.github.com/repos/{repo}", token)
+        return int(info["stargazers_count"])
+    except Exception as exc:  # noqa: BLE001 - keep previous badge if lookup fails
+        print(f"warning: star count lookup failed ({exc}); keeping existing stars badge", file=sys.stderr)
+        return None
+
+
 def total_downloads(repo: str, token: str) -> int:
     total = 0
     url = f"https://api.github.com/repos/{repo}/releases?per_page=100"
@@ -218,6 +228,9 @@ def main() -> int:
         downloads = None
 
     write_if_changed(out_dir / "release.svg", badge_svg("release", release, COLORS["orange"]))
+    stars = star_count(args.repo, token)
+    if stars is not None:
+        write_if_changed(out_dir / "stars.svg", badge_svg("stars", compact_number(stars), COLORS["stars"]))
     if downloads is not None:
         write_if_changed(out_dir / "downloads.svg", badge_svg("downloads", compact_number(downloads), COLORS["blue"]))
     write_if_changed(out_dir / "license.svg", badge_svg("license", "MIT", COLORS["blue"]))
