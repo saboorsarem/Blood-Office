@@ -42,13 +42,15 @@ pub fn export_sheet_csv(book: CalcBook, sheet_ix: u64, delim: u8) -> str {
     out.to_str() ?? ""
 }
 
-pub fn parse_csv_rows(text: str, delim: u8) -> Vec<Vec<str>> {
+// Blank records occupy rows in Calc. Mail merge skips them when reading recipients.
+pub fn parse_csv_rows(text: str, delim: u8, keep_blank_rows: bool = false) -> Vec<Vec<str>> {
     let rows: Vec<Vec<str>> = []
     let row: Vec<str> = []
     let field = std.bytes.Bytes.new()
     let in_q = false
     let i: u64 = if text.len() >= 3 && text.byte(0) == 0xEFu8 && text.byte(1) == 0xBBu8 && text.byte(2) == 0xBFu8 { 3u64 } else { 0u64 }
 
+    let row_start = i
     while i < text.len() {
         let b = text.byte(i)
         if in_q {
@@ -77,24 +79,25 @@ pub fn parse_csv_rows(text: str, delim: u8) -> Vec<Vec<str>> {
             row.push(field.to_str() ?? "")
             field.clear()
             let nonblank = row.len() > 1 || (row.len() == 1 && !(row[0]).is_empty())
-            if nonblank { rows.push(row.clone()) }
+            if keep_blank_rows || nonblank { rows.push(row.clone()) }
             row = []
             if b == '\r' && i + 1 < text.len() && text.byte(i + 1) == '\n' { i += 2 } else { i += 1 }
+            row_start = i
         } else {
             field.push_byte(b)
             i += 1
         }
     }
-    if field.len() > 0 || !row.is_empty() {
+    if i > row_start {
         row.push(field.to_str() ?? "")
         let nonblank = row.len() > 1 || (row.len() == 1 && !(row[0]).is_empty())
-        if nonblank { rows.push(row.clone()) }
+        if keep_blank_rows || nonblank { rows.push(row.clone()) }
     }
     rows
 }
 
 pub fn import_csv_book(text: str, name: str, delim: u8) -> CalcBook {
-    let rows = parse_csv_rows(text, delim)
+    let rows = parse_csv_rows(text, delim, true)
     let cells: Vec<Cell> = []
     for r in 0..rows.len() {
         let row_cells = rows[r]

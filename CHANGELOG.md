@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Calc keeps leading and intervening blank rows when opening CSV or TSV files and pasting a single column. Values below a blank row used to shift up.
 - Writer preserves literal pipes in Markdown table cells when saving and reopening a document. An escaped pipe could shift the remaining cells into the wrong columns.
 
 ### Added

@@ -137,6 +137,7 @@ Operators: `+ - * /`, unary `-`, postfix `%`, comparisons `= <> < > <= >=`, text
 
 - RFC 4180 quoting: fields containing the delimiter, double quotes, `\r`, or `\n` are quoted; inner quotes are doubled.
 - Multiline fields and UTF-8 BOM are handled on import.
+- Calc preserves the row positions of values after blank lines, including in single-column sheets. Mail merge skips blank records.
 - Import creates a workbook with a single sheet named after the file stem.
 - Export writes the **active sheet's evaluated values** (not formulas).
 - Delimiter is `,` for `.csv` and a tab for `.tsv`.

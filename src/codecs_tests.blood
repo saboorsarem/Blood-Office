@@ -85,6 +85,20 @@ test "csv rfc4180 quoting multiline and delimiter roundtrip" {
     assert out.contains("\"Acme, Inc.\"")
 }
 
+test "blank rows keep their positions in single-column CSV and TSV sheets" {
+    let source = "\r\nfirst\r\n\r\n\"\"\r\nlast\r\n"
+    let delimiters: [u8; 2] = [',', '\t']
+    for delim in delimiters {
+        let book = import_csv_book(source, "Rows", delim)
+        assert book.sheets[0].cells.len() == 2
+        assert book.sheets[0].cells[0].row == 1
+        assert book.sheets[0].cells[1].row == 4
+        assert export_sheet_csv(book, 0, delim) == "\r\nfirst\r\n\r\n\r\nlast\r\n"
+    }
+    // Recipient lists still skip blank records.
+    assert parse_csv_rows("Name\n\nAna\n\nLuis\n", ',').len() == 3
+}
+
 test "pdf export produces structurally valid pdf with extractable text" {
     let doc = writer_sample()
     let bytes = export_pdf(doc)

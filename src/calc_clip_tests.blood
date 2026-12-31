@@ -63,3 +63,11 @@ test "paste from another app fills cells" {
     apply_ui_msg(mut s, .CalcPaste("9"))
     assert raw_of(s, "H5") == "9" && raw_of(s, "H7") == "9" && raw_of(s, "H8") == ""
 }
+
+test "blank rows keep their positions when pasting a single column" {
+    let s = initial_state(TAB_CALC)
+    go(mut s, "H1")
+    apply_ui_msg(mut s, .CalcPaste("first\n\nlast\n"))
+    assert raw_of(s, "H1") == "first" && raw_of(s, "H2") == "" && raw_of(s, "H3") == "last"
+    assert selection_label(s) == "H1:H3"
+}
