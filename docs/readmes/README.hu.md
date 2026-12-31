@@ -12,7 +12,7 @@
 [![Letöltések](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![csillagok](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![Licenc: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Projektoldal](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Natív asztali irodai csomag — Writer, Calc és Slides —, amely a [Blood](https://github.com/anomalyco/blood) programozási nyelven készült.**
@@ -21,7 +21,7 @@
 
 ## Nyelvválasztó
 
-[English](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [**Magyar**](README.hu.md) · [دری](README.prs.md)
+<a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <strong>Magyar</strong> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="Kövess minket az X-en"></a>
@@ -29,7 +29,7 @@
 
 A Blood Office három teljes dokumentumstúdiót futtat egy GPU-gyorsított ablakban, a Blood saját `ui` / `ui.app` / `ui.desktop` csomagjaira építve (Win32 + Direct3D 12 + DirectWrite Windowson). A dokumentummodellek, a táblázat képletmotorja, az OpenXML kodekek, a CSV/Markdown támogatás és a PDF 1.4 író tisztán Blood forrásfájlok — nincs Electron, nincs böngészőmotor, nincs C# vagy Python futtatókörnyezet az alkalmazásban.
 
-> **A nyelv állapota:** a Blood pre-alpha. A Blood Office a fordítót és a csomagokat **`0.0.28`** verzióra rögzíti a `package.blood`-ban és a `package.lock`-ban.
+> **A nyelv állapota:** a Blood pre-alpha. A Blood Office a fordítót és a csomagokat **`0.0.29`** verzióra rögzíti a `package.blood`-ban és a `package.lock`-ban.
 
 
 ---
@@ -139,7 +139,7 @@ Kilépési kódok: `0` siker, `1` konverziós vagy I/O hiba, `2` érvénytelen h
 
 ## Fordítás forráskódból
 
-A Blood csomagkezelője a `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` csomagokat az `anomalyco/blood` repóból tölti, a `v0.0.28` tagen (`source: .Blood`, rögzítve a `package.lock`-ban). A `pdf` csak teszt függőség, az exportált PDF-ek keresztellenőrzésére szolgál.
+A Blood csomagkezelője a `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` csomagokat az `anomalyco/blood` repóból tölti, a `v0.0.29` tagen (`source: .Blood`, rögzítve a `package.lock`-ban). A `pdf` csak teszt függőség, az exportált PDF-ek keresztellenőrzésére szolgál.
 
 ### Windows — Visual Studio C++ Build Tools (szokásos folyamat)
 
@@ -302,4 +302,4 @@ Issue-k és pull requestek szívesen látottak. Kezdje a [CONTRIBUTING.md](../..
 
 [MIT licenc](../../LICENSE).
 
-A [Blood](https://github.com/anomalyco/blood) nyelvi ökoszisztémához készült (a Blood MIT licencű, `anomalyco/blood`, fordító és csomagok `v0.0.28`). A Blood hivatalos `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` futtató csomagjait, valamint a `pdf` csomagot használja tesztellenőrzéshez.
+A [Blood](https://github.com/anomalyco/blood) nyelvi ökoszisztémához készült (a Blood MIT licencű, `anomalyco/blood`, fordító és csomagok `v0.0.29`). A Blood hivatalos `ui`, `ui.app`, `ui.desktop`, `zip` és `xml` futtató csomagjait, valamint a `pdf` csomagot használja tesztellenőrzéshez.

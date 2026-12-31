@@ -12,7 +12,7 @@
 [![下载量](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![星标](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![许可证：MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![项目网站](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **一款使用 [Blood](https://github.com/anomalyco/blood) 编程语言编写的原生桌面办公套件——包含 Writer、Calc 和 Slides 三大组件。**
@@ -21,7 +21,7 @@
 
 ## 语言切换
 
-[**English**](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [**简体中文**](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<strong>English</strong> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <strong>简体中文</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="在 X 上关注我们"></a>
@@ -29,7 +29,7 @@
 
 Blood Office 在一个 GPU 加速的窗口中运行三个完整的文档工作室，构建于 Blood 自有的 `ui` / `ui.app` / `ui.desktop` 包之上（在 Windows 上为 Win32 + Direct3D 12 + DirectWrite）。文档模型、电子表格公式引擎、OpenXML 编解码器、CSV/Markdown 支持以及 PDF 1.4 写入器全部是纯 Blood 源文件——应用中不含 Electron，没有浏览器引擎，也没有 C# 或 Python 运行时。
 
-> **语言状态：** Blood 尚处于 pre-alpha 阶段。Blood Office 在 `package.blood` 和 `package.lock` 中将编译器及各包锁定为 **`0.0.28`**。
+> **语言状态：** Blood 尚处于 pre-alpha 阶段。Blood Office 在 `package.blood` 和 `package.lock` 中将编译器及各包锁定为 **`0.0.29`**。
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## 从源码构建
 
-Blood 的包管理器会从 `anomalyco/blood` 的 `v0.0.28` 标签获取 `ui`、`ui.app`、`ui.desktop`、`zip` 和 `xml`（`source: .Blood`，锁定在 `package.lock` 中）。`pdf` 是仅用于测试的依赖项，用来交叉校验导出的 PDF。
+Blood 的包管理器会从 `anomalyco/blood` 的 `v0.0.29` 标签获取 `ui`、`ui.app`、`ui.desktop`、`zip` 和 `xml`（`source: .Blood`，锁定在 `package.lock` 中）。`pdf` 是仅用于测试的依赖项，用来交叉校验导出的 PDF。
 
 ### Windows — Visual Studio C++ Build Tools（标准流程）
 
@@ -302,4 +302,4 @@ Blood Office 是一个规模可观的本地应用，而不是功能完备的 Mic
 
 [MIT 许可证](../../LICENSE)。
 
-为 [Blood](https://github.com/anomalyco/blood) 语言生态而构建（Blood 采用 MIT 许可证，`anomalyco/blood`，编译器和包版本为 `v0.0.28`）。使用 Blood 官方的 `ui`、`ui.app`、`ui.desktop`、`zip` 和 `xml` 运行时包，以及用于测试验证的 `pdf` 包。
+为 [Blood](https://github.com/anomalyco/blood) 语言生态而构建（Blood 采用 MIT 许可证，`anomalyco/blood`，编译器和包版本为 `v0.0.29`）。使用 Blood 官方的 `ui`、`ui.app`、`ui.desktop`、`zip` 和 `xml` 运行时包，以及用于测试验证的 `pdf` 包。

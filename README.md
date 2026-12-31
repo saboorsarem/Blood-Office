@@ -12,14 +12,14 @@
 [![Downloads](docs/assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![GitHub stars](docs/assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![License: MIT](docs/assets/badges/license.svg)](LICENSE)
-[![Blood 0.0.28](docs/assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](docs/assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](docs/assets/badges/site.svg)](https://saboorsarem.com)
 
 **A native desktop office suite — Writer, Calc, and Slides — written in the [Blood](https://github.com/anomalyco/blood) programming language.**
 
 <img src="docs/screenshots/banner.png" width="900" alt="Blood Office — native desktop office suite banner">
 
-[**English**](README.md) · [Español](docs/readmes/README.es.md) · [Português](docs/readmes/README.pt.md) · [Deutsch](docs/readmes/README.de.md) · [Français](docs/readmes/README.fr.md) · [简体中文](docs/readmes/README.zh-CN.md) · [繁體中文](docs/readmes/README.zh-TW.md) · [한국어](docs/readmes/README.ko.md) · [日本語](docs/readmes/README.ja.md) · [العربية](docs/readmes/README.ar.md) · [Русский](docs/readmes/README.ru.md) · [Italiano](docs/readmes/README.it.md) · [Nederlands](docs/readmes/README.nl.md) · [Polski](docs/readmes/README.pl.md) · [Čeština](docs/readmes/README.cs.md) · [Bahasa Indonesia](docs/readmes/README.id.md) · [Bahasa Melayu](docs/readmes/README.ms.md) · [ไทย](docs/readmes/README.th.md) · [हिन्दी](docs/readmes/README.hi.md) · [עברית](docs/readmes/README.he.md) · [Tiếng Việt](docs/readmes/README.vi.md) · [Türkçe](docs/readmes/README.tr.md) · [Magyar](docs/readmes/README.hu.md) · [دری](docs/readmes/README.prs.md)
+<strong>English</strong> · <a href="docs/readmes/README.es.md">Español</a> · <a href="docs/readmes/README.pt.md">Português</a> · <a href="docs/readmes/README.de.md">Deutsch</a> · <a href="docs/readmes/README.fr.md">Français</a> · <a href="docs/readmes/README.zh-CN.md">简体中文</a> · <a href="docs/readmes/README.zh-TW.md">繁體中文</a> · <a href="docs/readmes/README.ko.md">한국어</a> · <a href="docs/readmes/README.ja.md">日本語</a> · <a href="docs/readmes/README.ar.md">العربية</a> · <a href="docs/readmes/README.ru.md">Русский</a> · <a href="docs/readmes/README.it.md">Italiano</a> · <a href="docs/readmes/README.nl.md">Nederlands</a> · <a href="docs/readmes/README.pl.md">Polski</a> · <a href="docs/readmes/README.cs.md">Čeština</a> · <a href="docs/readmes/README.id.md">Bahasa Indonesia</a> · <a href="docs/readmes/README.ms.md">Bahasa Melayu</a> · <a href="docs/readmes/README.th.md">ไทย</a> · <a href="docs/readmes/README.hi.md">हिन्दी</a> · <a href="docs/readmes/README.he.md">עברית</a> · <a href="docs/readmes/README.vi.md">Tiếng Việt</a> · <a href="docs/readmes/README.tr.md">Türkçe</a> · <a href="docs/readmes/README.hu.md">Magyar</a> · <a href="docs/readmes/README.prs.md">دری</a>
 
 <a href="https://x.com/saborsarem"><img src="docs/assets/badges/x-follow.svg" alt="Follow me on X"></a>
 
@@ -28,7 +28,7 @@
 Blood Office runs three full document studios inside one GPU-accelerated window on Blood's own `ui` / `ui.app` / `ui.desktop` packages (Win32 + Direct3D 12 + DirectWrite on Windows, Vulkan on Linux, Metal on macOS). Document models, the spreadsheet formula engine, OpenXML codecs, CSV/Markdown support, and the PDF 1.4 writer are pure Blood source files — no Electron, no browser engine, no C# or Python runtime in the app.
 
 
-> **Language status:** Blood is pre-alpha. Blood Office pins compiler and packages to **`0.0.28`** in `package.blood` and `package.lock`.
+> **Language status:** Blood is pre-alpha. Blood Office pins compiler and packages to **`0.0.29`** in `package.blood` and `package.lock`.
 
 
 ---
@@ -201,7 +201,7 @@ Beyond the flags above, Blood Office ships an agent surface: `docs apply`, `shee
 
 ## Building from source
 
-Blood's package manager fetches `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` from `anomalyco/blood` at tag `v0.0.28` (`source: .Blood`, locked in `package.lock`). `pdf` is a runtime dependency: the document reader uses its parser for PDF text extraction, and the tests cross-check exported PDFs with it.
+Blood's package manager fetches `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` from `anomalyco/blood` at tag `v0.0.29` (`source: .Blood`, locked in `package.lock`). `pdf` is a runtime dependency: the document reader uses its parser for PDF text extraction, and the tests cross-check exported PDFs with it.
 
 ### Windows — Visual Studio C++ Build Tools (standard flow)
 
@@ -381,4 +381,4 @@ Blood Office is a member project of [Build on Blood](https://github.com/build-on
 
 [MIT License](LICENSE).
 
-Built for the [Blood](https://github.com/anomalyco/blood) language ecosystem (Blood is MIT-licensed, `anomalyco/blood`, compiler and packages `v0.0.28`). Uses Blood's official `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` runtime packages, and the `pdf` package for test verification.
+Built for the [Blood](https://github.com/anomalyco/blood) language ecosystem (Blood is MIT-licensed, `anomalyco/blood`, compiler and packages `v0.0.29`). Uses Blood's official `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` runtime packages, and the `pdf` package for test verification.

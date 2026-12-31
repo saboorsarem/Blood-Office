@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![כוכבים](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![רישיון: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![אתר הפרויקט](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **חבילת תוכנה משרדית נייטיבית לשולחן העבודה — Writer, Calc ו-Slides — הכתובה בשפת התכנות [Blood](https://github.com/anomalyco/blood).**
@@ -21,7 +21,7 @@
 
 ## בחירת שפה
 
-[English](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [**עברית**](README.he.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <strong>עברית</strong> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="עקבו אחרינו ברשת X"></a>
@@ -29,7 +29,7 @@
 
 Blood Office מריץ שלושה סטודיואים מלאים למסמכים בתוך חלון אחד עם האצת GPU, על גבי החבילות `ui` / `ui.app` / `ui.desktop` של Blood עצמה (Win32 + Direct3D 12 + DirectWrite ב-Windows). מודלי המסמכים, מנוע הנוסחאות של הגיליונות, מקודדי OpenXML, תמיכת CSV/Markdown וכותב ה-PDF 1.4 הם קובצי מקור Blood טהורים — בלי Electron, בלי מנוע דפדפן ובלי סביבת ריצה של C#‎ או Python ביישום.
 
-> **מצב השפה:** Blood עדיין בשלב pre-alpha. Blood Office מקבע את הקומפיילר והחבילות לגרסה **`0.0.28`** ב-`package.blood` וב-`package.lock`.
+> **מצב השפה:** Blood עדיין בשלב pre-alpha. Blood Office מקבע את הקומפיילר והחבילות לגרסה **`0.0.29`** ב-`package.blood` וב-`package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## בנייה מקוד המקור
 
-מנהל החבילות של Blood מוריד את `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` מ-`anomalyco/blood` בתג `v0.0.28` (`source: .Blood`, נעול ב-`package.lock`). `pdf` היא תלות לבדיקות בלבד, המשמשת לבדיקה צולבת של PDF שיוצאו.
+מנהל החבילות של Blood מוריד את `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` מ-`anomalyco/blood` בתג `v0.0.29` (`source: .Blood`, נעול ב-`package.lock`). `pdf` היא תלות לבדיקות בלבד, המשמשת לבדיקה צולבת של PDF שיוצאו.
 
 ### Windows — Visual Studio C++ Build Tools (התהליך הרגיל)
 
@@ -302,4 +302,4 @@ Issues ו-pull requests מתקבלים בברכה. התחילו מ-[CONTRIBUTING
 
 [רישיון MIT](../../LICENSE).
 
-נבנה עבור האקוסיסטם של שפת [Blood](https://github.com/anomalyco/blood) (Blood תחת רישיון MIT, `anomalyco/blood`, הקומפיילר והחבילות `v0.0.28`). משתמש בחבילות הריצה הרשמיות של Blood — `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` — ובחבילת ה-`pdf` לאימות בבדיקות.
+נבנה עבור האקוסיסטם של שפת [Blood](https://github.com/anomalyco/blood) (Blood תחת רישיון MIT, `anomalyco/blood`, הקומפיילר והחבילות `v0.0.29`). משתמש בחבילות הריצה הרשמיות של Blood — `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` — ובחבילת ה-`pdf` לאימות בבדיקות.

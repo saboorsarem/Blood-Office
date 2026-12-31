@@ -1,5 +1,5 @@
 #pragma once
-// Blood 0.0.28 (and D3D12Core.dll on x64) use the post-10.0.20348 descriptor-handle
+// Blood 0.0.29 (and D3D12Core.dll on x64) use the post-10.0.20348 descriptor-handle
 // ABI: GetCPUDescriptorHandleForHeapStart / GetGPUDescriptorHandleForHeapStart write
 // the handle through an out-pointer in RDX and return void. Windows SDK 10.0.19041
 // still declares them as one-argument by-value getters, so a call such as

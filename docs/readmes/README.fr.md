@@ -12,7 +12,7 @@
 [![Téléchargements](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![étoiles](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![Licence : MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Site du projet](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Une suite bureautique native pour le bureau — Writer, Calc et Slides — écrite dans le langage de programmation [Blood](https://github.com/anomalyco/blood).**
@@ -21,7 +21,7 @@
 
 ## Sélecteur de langue
 
-[English](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [**Français**](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <strong>Français</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="Suivez-nous sur X"></a>
@@ -29,7 +29,7 @@
 
 Blood Office exécute trois studios complets de création de documents dans une seule fenêtre à accélération GPU, sur les paquets `ui` / `ui.app` / `ui.desktop` de Blood lui-même (Win32 + Direct3D 12 + DirectWrite sous Windows). Les modèles de documents, le moteur de formules du tableur, les codecs OpenXML, la prise en charge de CSV/Markdown et le générateur PDF 1.4 sont des fichiers sources Blood purs — pas d'Electron, pas de moteur de navigateur, pas de runtime C# ou Python dans l'application.
 
-> **Statut du langage :** Blood est en pré-alpha. Blood Office épingle le compilateur et les paquets sur **`0.0.28`** dans `package.blood` et `package.lock`.
+> **Statut du langage :** Blood est en pré-alpha. Blood Office épingle le compilateur et les paquets sur **`0.0.29`** dans `package.blood` et `package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ Codes de sortie : `0` succès, `1` échec de conversion ou d'E/S, `2` utilisatio
 
 ## Compilation à partir des sources
 
-Le gestionnaire de paquets de Blood récupère `ui`, `ui.app`, `ui.desktop`, `zip` et `xml` depuis `anomalyco/blood` à l'étiquette `v0.0.28` (`source: .Blood`, verrouillé dans `package.lock`). `pdf` est une dépendance réservée aux tests, utilisée pour recouper les PDF exportés.
+Le gestionnaire de paquets de Blood récupère `ui`, `ui.app`, `ui.desktop`, `zip` et `xml` depuis `anomalyco/blood` à l'étiquette `v0.0.29` (`source: .Blood`, verrouillé dans `package.lock`). `pdf` est une dépendance réservée aux tests, utilisée pour recouper les PDF exportés.
 
 ### Windows — Visual Studio C++ Build Tools (flux standard)
 
@@ -302,4 +302,4 @@ Les issues et les pull requests sont les bienvenues. Commencez par [CONTRIBUTING
 
 [Licence MIT](../../LICENSE).
 
-Conçu pour l'écosystème du langage [Blood](https://github.com/anomalyco/blood) (Blood est sous licence MIT, `anomalyco/blood`, compilateur et paquets `v0.0.28`). Utilise les paquets d'exécution officiels de Blood `ui`, `ui.app`, `ui.desktop`, `zip` et `xml`, ainsi que le paquet `pdf` pour la vérification des tests.
+Conçu pour l'écosystème du langage [Blood](https://github.com/anomalyco/blood) (Blood est sous licence MIT, `anomalyco/blood`, compilateur et paquets `v0.0.29`). Utilise les paquets d'exécution officiels de Blood `ui`, `ui.app`, `ui.desktop`, `zip` et `xml`, ainsi que le paquet `pdf` pour la vérification des tests.

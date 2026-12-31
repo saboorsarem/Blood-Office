@@ -12,7 +12,7 @@
 [![Lượt tải xuống](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![sao](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![Giấy phép: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Trang dự án](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Một bộ ứng dụng văn phòng desktop native — Writer, Calc, và Slides — được viết bằng ngôn ngữ lập trình [Blood](https://github.com/anomalyco/blood).**
@@ -21,7 +21,7 @@
 
 ## Ngôn ngữ
 
-[**English**](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [**Tiếng Việt**](README.vi.md) · [Türkçe](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<strong>English</strong> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <strong>Tiếng Việt</strong> · <a href="README.tr.md">Türkçe</a> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="Theo dõi chúng tôi trên X"></a>
@@ -29,7 +29,7 @@
 
 Blood Office chạy ba studio tài liệu đầy đủ trong cùng một cửa sổ được gia tốc bằng GPU, trên các gói `ui` / `ui.app` / `ui.desktop` riêng của Blood (Win32 + Direct3D 12 + DirectWrite trên Windows). Mô hình tài liệu, engine công thức bảng tính, các bộ codec OpenXML, hỗ trợ CSV/Markdown và trình ghi PDF 1.4 đều là những tệp nguồn Blood thuần túy — không có Electron, không có engine trình duyệt, không có runtime C# hay Python trong ứng dụng.
 
-> **Trạng thái ngôn ngữ:** Blood vẫn ở giai đoạn pre-alpha. Blood Office ghim trình biên dịch và các gói ở **`0.0.28`** trong `package.blood` và `package.lock`.
+> **Trạng thái ngôn ngữ:** Blood vẫn ở giai đoạn pre-alpha. Blood Office ghim trình biên dịch và các gói ở **`0.0.29`** trong `package.blood` và `package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ Mã thoát: `0` thành công, `1` lỗi chuyển đổi hay I/O, `2` cách dùng
 
 ## Xây dựng từ mã nguồn
 
-Trình quản lý gói của Blood tải `ui`, `ui.app`, `ui.desktop`, `zip` và `xml` từ `anomalyco/blood` tại tag `v0.0.28` (`source: .Blood`, được khoá trong `package.lock`). `pdf` là phần phụ thuộc chỉ dùng cho kiểm thử, được dùng để đối chiếu chéo các PDF đã xuất.
+Trình quản lý gói của Blood tải `ui`, `ui.app`, `ui.desktop`, `zip` và `xml` từ `anomalyco/blood` tại tag `v0.0.29` (`source: .Blood`, được khoá trong `package.lock`). `pdf` là phần phụ thuộc chỉ dùng cho kiểm thử, được dùng để đối chiếu chéo các PDF đã xuất.
 
 ### Windows — Visual Studio C++ Build Tools (quy trình chuẩn)
 
@@ -302,4 +302,4 @@ Issue và pull request đều được hoan nghênh. Hãy bắt đầu với [CO
 
 [Giấy phép MIT](../../LICENSE).
 
-Được xây dựng cho hệ sinh thái ngôn ngữ [Blood](https://github.com/anomalyco/blood) (Blood theo giấy phép MIT, `anomalyco/blood`, trình biên dịch và các gói `v0.0.28`). Sử dụng các gói runtime chính thức của Blood gồm `ui`, `ui.app`, `ui.desktop`, `zip` và `xml`, cùng gói `pdf` để xác minh kiểm thử.
+Được xây dựng cho hệ sinh thái ngôn ngữ [Blood](https://github.com/anomalyco/blood) (Blood theo giấy phép MIT, `anomalyco/blood`, trình biên dịch và các gói `v0.0.29`). Sử dụng các gói runtime chính thức của Blood gồm `ui`, `ui.app`, `ui.desktop`, `zip` và `xml`, cùng gói `pdf` để xác minh kiểm thử.

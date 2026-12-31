@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![sterren](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![Licentie: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Projectsite](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Een native office-suite voor de desktop — Writer, Calc en Slides — geschreven in de programmeertaal [Blood](https://github.com/anomalyco/blood).**
@@ -21,7 +21,7 @@
 
 ## Taal
 
-[**English**](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [**Nederlands**](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<strong>English</strong> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <strong>Nederlands</strong> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="Volg ons op X"></a>
@@ -29,7 +29,7 @@
 
 Blood Office draait drie volledige documentstudio's binnen één GPU-versneld venster, bovenop de eigen `ui` / `ui.app` / `ui.desktop`-pakketten van Blood (Win32 + Direct3D 12 + DirectWrite op Windows). De documentmodellen, de formule-engine voor spreadsheets, de OpenXML-codecs, de CSV/Markdown-ondersteuning en de PDF 1.4-schrijver zijn pure Blood-bronbestanden — geen Electron, geen browserengine, geen C#- of Python-runtime in de app.
 
-> **Status van de taal:** Blood is pre-alfa. Blood Office zet de compiler en de pakketten vast op **`0.0.28`** in `package.blood` en `package.lock`.
+> **Status van de taal:** Blood is pre-alfa. Blood Office zet de compiler en de pakketten vast op **`0.0.29`** in `package.blood` en `package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ Exitcodes: `0` gelukt, `1` conversie- of I/O-fout, `2` onjuist gebruik. Zie de [
 
 ## Bouwen vanuit de broncode
 
-De pakketbeheerder van Blood haalt `ui`, `ui.app`, `ui.desktop`, `zip` en `xml` op van `anomalyco/blood` op tag `v0.0.28` (`source: .Blood`, vastgelegd in `package.lock`). `pdf` is een dependency die alleen voor tests dient en wordt gebruikt om geëxporteerde PDF's te controleren.
+De pakketbeheerder van Blood haalt `ui`, `ui.app`, `ui.desktop`, `zip` en `xml` op van `anomalyco/blood` op tag `v0.0.29` (`source: .Blood`, vastgelegd in `package.lock`). `pdf` is een dependency die alleen voor tests dient en wordt gebruikt om geëxporteerde PDF's te controleren.
 
 ### Windows — Visual Studio C++ Build Tools (standaardproces)
 
@@ -302,4 +302,4 @@ Issues en pull requests zijn welkom. Begin bij [CONTRIBUTING.md](../../CONTRIBUT
 
 [MIT-licentie](../../LICENSE).
 
-Gebouwd voor het ecosysteem van de programmeertaal [Blood](https://github.com/anomalyco/blood) (Blood valt onder de MIT-licentie, `anomalyco/blood`, compiler en pakketten `v0.0.28`). Maakt gebruik van Bloods officiële runtimepakketten `ui`, `ui.app`, `ui.desktop`, `zip` en `xml`, en van het `pdf`-pakket voor testverificatie.
+Gebouwd voor het ecosysteem van de programmeertaal [Blood](https://github.com/anomalyco/blood) (Blood valt onder de MIT-licentie, `anomalyco/blood`, compiler en pakketten `v0.0.29`). Maakt gebruik van Bloods officiële runtimepakketten `ui`, `ui.app`, `ui.desktop`, `zip` en `xml`, en van het `pdf`-pakket voor testverificatie.

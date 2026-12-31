@@ -209,7 +209,7 @@ def build_web(source: Image.Image) -> None:
     draw.text((362, 258), "Writer · Calc · Slides", font=sub_font, fill=(255, 143, 155))
     draw.text((362, 318), "Native desktop office suite written in Blood.", font=sub_font, fill=(163, 170, 192))
     draw.text((362, 372), "DOCX · XLSX · PPTX · PDF · CSV · Markdown", font=sub_font, fill=(163, 170, 192))
-    draw.text((86, 540), "BLOOD 0.0.28  ·  NO ELECTRON  ·  NO BROWSER ENGINE  ·  MIT", font=tag_font, fill=(125, 132, 153))
+    draw.text((86, 540), "BLOOD 0.0.29  ·  NO ELECTRON  ·  NO BROWSER ENGINE  ·  MIT", font=tag_font, fill=(125, 132, 153))
     card.save(WEB_DIR / "og-card.png", optimize=True)
 
 

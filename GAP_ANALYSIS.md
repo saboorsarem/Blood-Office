@@ -1,6 +1,6 @@
 # GenOffice Writer Feature Port — Gap Analysis
 
-Status against **Blood Office v0.5.0** (`src/`, Blood 0.0.28, pure Blood, Win32 + D3D12 + DirectWrite).
+Status against **Blood Office v0.5.0** (`src/`, Blood 0.0.29, pure Blood, Win32 + D3D12 + DirectWrite).
 Every row names the real file(s) and function(s) in this repository. Registered against the 46-test VM suite.
 
 Legend: **Shipped** = already in the repo · **Partial** = some of the capability exists · **Missing** = nothing yet · **Out of scope** = conflicts with the port's hard rules (AI, web runtime, trademarks).
@@ -283,7 +283,7 @@ Landed in 0.8.0:
 Landed in 0.9.0:
 
 - Slides: picture shapes with embedded media parts, table shapes (DrawingML tables), group containers with group/ungroup and group-aware transforms; PPTX round trip for all three.
-- Toolchain: the repo is pinned to Blood 0.0.28.
+- Toolchain: the repo is pinned to Blood 0.0.29.
 
 ### Still deferred or blocked after v0.9.0
 

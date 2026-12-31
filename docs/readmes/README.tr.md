@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![yıldız](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![License: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **[Blood](https://github.com/anomalyco/blood) programlama diliyle yazılmış, yerel bir masaüstü ofis paketi — Writer, Calc ve Slides.**
@@ -21,7 +21,7 @@
 
 ## Dil
 
-[English](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [Tiếng Việt](README.vi.md) · [**Türkçe**](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <a href="README.vi.md">Tiếng Việt</a> · <strong>Türkçe</strong> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="Bizi X'te takip edin"></a>
@@ -29,7 +29,7 @@
 
 Blood Office, Blood'un kendi `ui` / `ui.app` / `ui.desktop` paketleri üzerinde (Windows'ta Win32 + Direct3D 12 + DirectWrite), tek bir GPU hızlandırmalı pencerenin içinde üç eksiksiz belge stüdyosunu çalıştırır. Belge modelleri, hesap tablosu formül motoru, OpenXML kodekleri, CSV/Markdown desteği ve PDF 1.4 yazıcısı saf Blood kaynak dosyalarıdır — uygulamada Electron yok, tarayıcı motoru yok, C# ya da Python çalışma zamanı yok.
 
-> **Dil durumu:** Blood pre-alpha aşamasındadır. Blood Office, derleyiciyi ve paketleri `package.blood` ve `package.lock` içinde **`0.0.28`** olarak sabitler.
+> **Dil durumu:** Blood pre-alpha aşamasındadır. Blood Office, derleyiciyi ve paketleri `package.blood` ve `package.lock` içinde **`0.0.29`** olarak sabitler.
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## Kaynaktan derleme
 
-Blood'un paket yöneticisi; `ui`, `ui.app`, `ui.desktop`, `zip` ve `xml` paketlerini `anomalyco/blood` deposundan `v0.0.28` etiketiyle çeker (`source: .Blood`, `package.lock` içinde kilitli). `pdf`, dışa aktarılan PDF'lerin çapraz kontrolü için kullanılan, yalnızca test amaçlı bir bağımlılıktır.
+Blood'un paket yöneticisi; `ui`, `ui.app`, `ui.desktop`, `zip` ve `xml` paketlerini `anomalyco/blood` deposundan `v0.0.29` etiketiyle çeker (`source: .Blood`, `package.lock` içinde kilitli). `pdf`, dışa aktarılan PDF'lerin çapraz kontrolü için kullanılan, yalnızca test amaçlı bir bağımlılıktır.
 
 ### Windows — Visual Studio C++ Build Tools (standart akış)
 
@@ -302,4 +302,4 @@ Issue'lar ve pull request'ler memnuniyetle karşılanır. [CONTRIBUTING.md](../.
 
 [MIT Lisansı](../../LICENSE).
 
-[Blood](https://github.com/anomalyco/blood) dil ekosistemi için geliştirilmiştir (Blood MIT lisanslıdır, `anomalyco/blood`, derleyici ve paketler `v0.0.28`). Blood'un resmi `ui`, `ui.app`, `ui.desktop`, `zip` ve `xml` çalışma zamanı paketlerini ve test doğrulaması için `pdf` paketini kullanır.
+[Blood](https://github.com/anomalyco/blood) dil ekosistemi için geliştirilmiştir (Blood MIT lisanslıdır, `anomalyco/blood`, derleyici ve paketler `v0.0.29`). Blood'un resmi `ui`, `ui.app`, `ui.desktop`, `zip` ve `xml` çalışma zamanı paketlerini ve test doğrulaması için `pdf` paketini kullanır.

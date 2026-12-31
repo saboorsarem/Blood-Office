@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![ดาว](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![License: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **ชุดโปรแกรมสำนักงานบนเดสก์ท็อปแบบเนทีฟ — Writer, Calc และ Slides — เขียนด้วยภาษาโปรแกรม [Blood](https://github.com/anomalyco/blood)**
@@ -21,7 +21,7 @@
 
 ## ภาษา
 
-[English](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [العربية](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [**ไทย**](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.ar.md">العربية</a> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <strong>ไทย</strong> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="ติดตามเราบน X"></a>
@@ -29,7 +29,7 @@
 
 Blood Office รันสตูดิโอเอกสารครบวงจรสามแห่งไว้ภายในหน้าต่างเดียวที่เร่งด้วย GPU บนแพ็กเกจ `ui` / `ui.app` / `ui.desktop` ของ Blood เอง (Win32 + Direct3D 12 + DirectWrite บน Windows) โมเดลเอกสาร เอนจินสูตรของสเปรดชีต ตัวแปลงรหัส OpenXML การรองรับ CSV/Markdown และตัวเขียน PDF 1.4 เป็นไฟล์ซอร์สโค้ด Blood ล้วน ๆ — ไม่มี Electron ไม่มีเอนจินเบราว์เซอร์ และไม่มีรันไทม์ C# หรือ Python ในตัวแอป
 
-> **สถานะภาษา:** Blood ยังอยู่ในช่วง pre-alpha Blood Office ล็อกคอมไพเลอร์และแพ็กเกจไว้ที่เวอร์ชัน **`0.0.28`** ใน `package.blood` และ `package.lock`
+> **สถานะภาษา:** Blood ยังอยู่ในช่วง pre-alpha Blood Office ล็อกคอมไพเลอร์และแพ็กเกจไว้ที่เวอร์ชัน **`0.0.29`** ใน `package.blood` และ `package.lock`
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## การคอมไพล์จากซอร์สโค้ด
 
-ตัวจัดการแพ็กเกจของ Blood จะดึง `ui`, `ui.app`, `ui.desktop`, `zip` และ `xml` จาก `anomalyco/blood` ที่แท็ก `v0.0.28` (`source: .Blood`, ล็อกไว้ใน `package.lock`) ส่วน `pdf` เป็น dependency สำหรับการทดสอบเท่านั้น ใช้สำหรับตรวจสอบไฟล์ PDF ที่ส่งออกแบบข้ามเครื่องมือ
+ตัวจัดการแพ็กเกจของ Blood จะดึง `ui`, `ui.app`, `ui.desktop`, `zip` และ `xml` จาก `anomalyco/blood` ที่แท็ก `v0.0.29` (`source: .Blood`, ล็อกไว้ใน `package.lock`) ส่วน `pdf` เป็น dependency สำหรับการทดสอบเท่านั้น ใช้สำหรับตรวจสอบไฟล์ PDF ที่ส่งออกแบบข้ามเครื่องมือ
 
 ### Windows — Visual Studio C++ Build Tools (วิธีมาตรฐาน)
 
@@ -302,4 +302,4 @@ Blood Office เป็นแอปแบบเนทีฟที่มีขน�
 
 [สัญญาอนุญาต MIT](../../LICENSE).
 
-สร้างขึ้นเพื่อระบบนิเวศของภาษา [Blood](https://github.com/anomalyco/blood) (Blood อยู่ภายใต้สัญญาอนุญาต MIT, `anomalyco/blood`, คอมไพเลอร์และแพ็กเกจ `v0.0.28`) ใช้แพ็กเกจรันไทม์อย่างเป็นทางการของ Blood ได้แก่ `ui`, `ui.app`, `ui.desktop`, `zip` และ `xml` และใช้แพ็กเกจ `pdf` สำหรับการตรวจสอบการทดสอบ
+สร้างขึ้นเพื่อระบบนิเวศของภาษา [Blood](https://github.com/anomalyco/blood) (Blood อยู่ภายใต้สัญญาอนุญาต MIT, `anomalyco/blood`, คอมไพเลอร์และแพ็กเกจ `v0.0.29`) ใช้แพ็กเกจรันไทม์อย่างเป็นทางการของ Blood ได้แก่ `ui`, `ui.app`, `ui.desktop`, `zip` และ `xml` และใช้แพ็กเกจ `pdf` สำหรับการตรวจสอบการทดสอบ

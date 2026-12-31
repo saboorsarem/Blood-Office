@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![نجوم](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![الرخصة: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.28](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![موقع المشروع](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **حزمة برامج مكتبية أصلية لسطح المكتب — Writer وCalc وSlides — مكتوبة بلغة البرمجة [Blood](https://github.com/anomalyco/blood).**
@@ -21,7 +21,7 @@
 
 ## قائمة اللغات
 
-[English](../../README.md) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [**العربية**](README.ar.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Čeština](README.cs.md) · [Bahasa Indonesia](README.id.md) · [Bahasa Melayu](README.ms.md) · [ไทย](README.th.md) · [हिन्दी](README.hi.md) · [עברית](README.he.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [Magyar](README.hu.md) · [دری](README.prs.md)
+<a href="../../README.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <strong>العربية</strong> · <a href="README.ru.md">Русский</a> · <a href="README.it.md">Italiano</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.th.md">ไทย</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.he.md">עברית</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.hu.md">Magyar</a> · <a href="README.prs.md">دری</a>
 
 <p align="center">
   <a href="https://x.com/saborsarem"><img src="../assets/badges/x-follow-us.svg" alt="تابعونا على X"></a>
@@ -29,7 +29,7 @@
 
 يعمل Blood Office بثلاثة استوديوهات كاملة للمستندات داخل نافذة واحدة مُسرَّعة عبر GPU، اعتمادًا على حزم Blood نفسها `ui` / `ui.app` / `ui.desktop` (Win32 + Direct3D 12 + DirectWrite على ويندوز). نماذج المستندات ومحرك صيغ جداول البيانات ومرمِّزات OpenXML ودعم CSV/Markdown وكاتب PDF 1.4 كلها ملفات مصدر Blood خالصة — بلا Electron، وبلا محرك متصفح، وبلا بيئة تشغيل C#‎ أو Python داخل التطبيق.
 
-> **حالة اللغة:** لغة Blood ما تزال في مرحلة ما قبل الإصدار الأول (pre-alpha). يثبّت Blood Office المترجم والحزم عند الإصدار **`0.0.28`** في `package.blood` و`package.lock`.
+> **حالة اللغة:** لغة Blood ما تزال في مرحلة ما قبل الإصدار الأول (pre-alpha). يثبّت Blood Office المترجم والحزم عند الإصدار **`0.0.29`** في `package.blood` و`package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## البناء من المصدر
 
-يجلب مدير الحزم في Blood الحزم `ui` و`ui.app` و`ui.desktop` و`zip` و`xml` من `anomalyco/blood` عند الوسم `v0.0.28` (`source: .Blood`، مثبّتة في `package.lock`). أما `pdf` فهي تبعية مخصصة للاختبار تُستخدم للتحقق المتقاطع من ملفات PDF المُصدَّرة.
+يجلب مدير الحزم في Blood الحزم `ui` و`ui.app` و`ui.desktop` و`zip` و`xml` من `anomalyco/blood` عند الوسم `v0.0.29` (`source: .Blood`، مثبّتة في `package.lock`). أما `pdf` فهي تبعية مخصصة للاختبار تُستخدم للتحقق المتقاطع من ملفات PDF المُصدَّرة.
 
 ### Windows — Visual Studio C++ Build Tools (المسار القياسي)
 
@@ -302,4 +302,4 @@ Blood Office تطبيق أصلي ضخم الحجم، وليس نسخة مكتم�
 
 [رخصة MIT](../../LICENSE).
 
-مبني لمنظومة لغة [Blood](https://github.com/anomalyco/blood) (Blood مرخَّصة بموجب MIT، `anomalyco/blood`، المترجم والحزم `v0.0.28`). يستخدم حزم التشغيل الرسمية من Blood: `ui` و`ui.app` و`ui.desktop` و`zip` و`xml`، وحزمة `pdf` للتحقق في الاختبارات.
+مبني لمنظومة لغة [Blood](https://github.com/anomalyco/blood) (Blood مرخَّصة بموجب MIT، `anomalyco/blood`، المترجم والحزم `v0.0.29`). يستخدم حزم التشغيل الرسمية من Blood: `ui` و`ui.app` و`ui.desktop` و`zip` و`xml`، وحزمة `pdf` للتحقق في الاختبارات.

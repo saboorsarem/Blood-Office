@@ -165,7 +165,7 @@ test "pptx roundtrip keeps nested groups" {
     assert group_parent(sh.groups.view_of(), g1) == out_g
 }
 
-test "picture_decode reads a TGA image through the 0.0.28 image package" {
+test "picture_decode reads a TGA image through the 0.0.29 image package" {
     let px: Vec<u8> = []
     for i in 0..16u64 {
         px.push(200u8); px.push(30u8); px.push(40u8); px.push(255u8)

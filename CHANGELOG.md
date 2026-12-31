@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded the pinned Blood toolchain and packages to **0.0.29** (`package.blood`; `package.lock` refreshed against tag `v0.0.29`). README, localized READMEs, badges, docs, CI workflows and the web OG card now reference `0.0.29`.
+
 ### Fixed
 
 - Calc keeps leading and intervening blank rows when opening CSV or TSV files and pasting a single column. Values below a blank row used to shift up.

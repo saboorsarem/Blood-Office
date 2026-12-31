@@ -1,6 +1,6 @@
 # Blood Office — Agent Guide
 
-Native Office suite (Writer, Calc, Slides) written in Blood `0.0.28` (`namespace office`, sources in `src/`). Reference upstream: https://github.com/anomalyco/blood at tag `v0.0.28`.
+Native Office suite (Writer, Calc, Slides) written in Blood `0.0.29` (`namespace office`, sources in `src/`). Reference upstream: https://github.com/anomalyco/blood at tag `v0.0.29`.
 
 ## Inner loop
 
@@ -25,7 +25,7 @@ Native Office suite (Writer, Calc, Slides) written in Blood `0.0.28` (`namespace
   `python scripts/release_notes.py 0.2.0`
   Pushing a `v*` tag runs `.github/workflows/release.yml`, which reuses `.github/workflows/windows.yml` (`workflow_call`) and publishes the zip plus `SHA256SUMS.txt`.
 
-## Blood 0.0.28 syntax reminders
+## Blood 0.0.29 syntax reminders
 
 - No imports; `namespace office` across `src/*.blood`. `package.blood` uses `src: "src"` and `entry: "office.main"`.
 - `let x` is mutable; `let mut x` is a syntax error. `if value is .Some(v) { ... }` (no `if let`).

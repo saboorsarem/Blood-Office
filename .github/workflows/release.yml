@@ -116,7 +116,7 @@ jobs:
 
           Verify the download with `certutil -hashfile blood-office-windows-x86_64.zip SHA256` on Windows, or `sha256sum -c SHA256SUMS.txt` on Linux and macOS.
 
-          **Requirements:** Windows 10/11 x86-64 with Direct3D 12 (hardware GPU or the built-in WARP software adapter), Linux x86-64 with glibc 2.34 and a Vulkan driver, or macOS 15+ on Apple Silicon or Intel. Blood is pre-alpha and pinned to `0.0.28`.
+          **Requirements:** Windows 10/11 x86-64 with Direct3D 12 (hardware GPU or the built-in WARP software adapter), Linux x86-64 with glibc 2.34 and a Vulkan driver, or macOS 15+ on Apple Silicon or Intel. Blood is pre-alpha and pinned to `0.0.29`.
           """
           print(body + footer)
           PY
