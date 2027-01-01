@@ -2,7 +2,7 @@
 
 Written on 1 January 2027 from `main` at commit `d01c180`, plus the simpler interface on the `minimal-ui` branch.
 
-**Status of the simpler interface:** it is on `main` now; no release contains it yet.
+**Status of the simpler interface:** released in **0.17.0** (2 January 2027).
 
 ## 1. The project in short
 
@@ -67,7 +67,7 @@ It also has a command line, an MCP server for AI tools, an agent skill, and buil
 
 The full list is in `CHANGELOG.md`.
 
-### After 0.16.0 (not released yet)
+### 0.17.0 (2 January 2027)
 
 - Blood toolchain 0.0.30.
 - macOS app for Intel Macs.

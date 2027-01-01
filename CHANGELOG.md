@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-02
+
 ### Changed
 
 - **Simpler interface.** Each studio opens with one toolbar row of everyday actions; **More** shows the full tabbed menus and **Less** hides them.
@@ -437,7 +439,8 @@ First release with Linux packages, with contributions from [@tryingtoaec](https:
 - **Windows bootstrap:** CRT-free startup, header compatibility shims, and post-link PE TLS fixup for hosts with standalone LLVM + Windows SDK.
 - **Tests:** 22 VM-engine unit and roundtrip tests covering models, formulas, codecs, CSV, JSON, state transitions, and PDF output.
 
-[Unreleased]: https://github.com/saboorsarem/Blood-Office/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/saboorsarem/Blood-Office/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/saboorsarem/Blood-Office/compare/v0.16.0...v0.17.0
 [0.14.0]: https://github.com/saboorsarem/Blood-Office/compare/v0.13.0...v0.14.0
 [0.3.0]: https://github.com/saboorsarem/Blood-Office/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/saboorsarem/Blood-Office/compare/v0.1.0...v0.2.0
