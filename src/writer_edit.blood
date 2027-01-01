@@ -335,8 +335,10 @@ pub fn writer_act(mut s: State, scroll: i64, move act: WAct) {
     s.w_ed.scroll = scroll
     s.w_ed.follow = false
     if !is_text(s, s.w_sel) {
+        let ranged = writer_has_range(s)
         match act {
-            .Type(_) | .Enter | .Back(_) | .Del(_) | .Paste(_) | .List(_) | .Cut | .Copy => return
+            .Back(_) | .Del(_) | .Cut => if !ranged { return },
+            .Type(_) | .Enter | .Paste(_) | .List(_) | .Copy => return,
             _ => {}
         }
     }

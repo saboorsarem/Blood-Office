@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Calc keeps leading and intervening blank rows when opening CSV or TSV files and pasting a single column. Values below a blank row used to shift up.
 - Writer preserves literal pipes in Markdown table cells when saving and reopening a document. An escaped pipe could shift the remaining cells into the wrong columns.
+- Writer: after Select All (Cmd+A), Backspace, Delete and Cut work again when the selection ends on a table row. The delete keys were ignored whenever the caret sat in a non-text paragraph, so a document that ended with a table could not be cleared.
 
 ### Added
 

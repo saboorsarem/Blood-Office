@@ -161,3 +161,19 @@ test "a cursor at a break belongs to the next line, and clicks round to a letter
     let points = stops(mut book, p, lay.lines[1], 1.0, [], |t, f| ten(t, f))
     assert stop_at(points, 14.0) == 6 && stop_at(points, 16.0) == 7 && stop_x(points, 7) == 20.0
 }
+
+test "select all then Backspace clears the document" {
+    let s = doc_of(["one two", "three four"])
+    act(mut s, .Pick(at(0, 0), at(1, 10)))
+    act(mut s, .Back(false))
+    assert texts(s) == "" && s.w_ed.caret == at(0, 0)
+}
+
+test "selecting everything in a document that ends on a table still deletes" {
+    let s = doc_of(["one two"])
+    s.writer.paragraphs.push(table_para(table_new(2, 2)))
+    writer_sync(mut s)
+    act(mut s, .Pick(at(0, 0), at(1, 0)))
+    act(mut s, .Back(false))
+    assert s.writer.paragraphs[0].text == ""
+}
