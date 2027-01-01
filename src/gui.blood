@@ -5,32 +5,29 @@ fn draw_status_bar(mut v: ui.View<Msg>, s: State, page: u64, pages: u64) {
         bg: .Some(ucol(theme_chrome(s.dark_mode)))
         border_w: 1.0
         border: .Some(ucol(theme_border(s.dark_mode)))
-        pad: ui.Insets.xy(12.0, 5.0)
+        pad: ui.Insets.xy(14.0, 5.0)
     })
-    v.row("status-bar", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: bar }) { mut v =>
+    let muted = theme_muted(s.dark_mode)
+    v.row("status-bar", ui.Box { w: .Fill, h: .Fixed(30.0), gap: 10.0, align: .Center, style: bar }) { mut v =>
         let dot_st = v.style(ui.Style {
             bg: .Some(ucol(if active_dirty(s) { theme_accent() } else { 0x2EA043u32 }))
             radius: 3.5
         })
         v.rect("status-dot", ui.Box { w: .Fixed(7.0), h: .Fixed(7.0), style: dot_st })
-        lbl(mut v, s.status, theme_muted(s.dark_mode), 11.0)
-        vsep(mut v, s.dark_mode, "sb-sep0")
-        lbl(mut v, active_file_label(s), theme_muted(s.dark_mode), 11.0)
+        lbl(mut v, s.status, muted, 11.0)
+        v.rect("status-spacer", ui.Box { w: .Fill, h: .Fixed(1.0) })
         if s.active == TAB_WRITER {
-            vsep(mut v, s.dark_mode, "sb-sep-w")
-            let tc = if s.track_changes { "  •  Tracking changes" } else { "" }
-            lbl(mut v, "Page ${page} of ${pages}  •  ${word_count(s.writer)} words${tc}", theme_muted(s.dark_mode), 11.0)
+            let tc = if s.track_changes { "  •  Tracking" } else { "" }
+            lbl(mut v, "Page ${page} of ${pages}  •  ${word_count(s.writer)} words${tc}", muted, 11.0)
         }
         if s.active == TAB_CALC {
-            vsep(mut v, s.dark_mode, "sb-sep-c")
             let single = selection_is_single(s)
             let (c_sum, c_avg, c_cnt) = if single { sheet_numeric_stats(s.calc, s.calc.active) } else { range_numeric_stats(s.calc, s.calc.active, selection_range(s)) }
             let scope = if single { s.calc.sheets[s.calc.active].name.clone() } else { selection_label(s) }
-            lbl(mut v, "Sum ${format_decimal(c_sum, 2, true)}  •  Avg ${format_decimal(c_avg, 2, true)}  •  Count ${c_cnt}  •  ${scope}", theme_muted(s.dark_mode), 11.0)
+            lbl(mut v, "Sum ${format_decimal(c_sum, 2, true)}  •  Avg ${format_decimal(c_avg, 2, true)}  •  ${c_cnt} cells  •  ${scope}", muted, 11.0)
         }
-        vsep(mut v, s.dark_mode, "sb-sep-z")
         sec_btn(mut v, s.dark_mode, "sb-zout", "−", .ZoomOut)
-        lbl(mut v, "${s.zoom}%", theme_muted(s.dark_mode), 11.0)
+        lbl(mut v, "${s.zoom}%", muted, 11.0)
         sec_btn(mut v, s.dark_mode, "sb-zin", "+", .ZoomIn)
     }
 }
@@ -40,28 +37,30 @@ fn draw_top_chrome(mut v: ui.View<Msg>, s: State) {
         bg: .Some(ucol(theme_chrome(s.dark_mode)))
         border_w: 1.0
         border: .Some(ucol(theme_border(s.dark_mode)))
-        pad: ui.Insets.xy(10.0, 5.0)
+        pad: ui.Insets.xy(12.0, 6.0)
     })
-    v.row("top-chrome", ui.Box { w: .Fill, h: .Fixed(40.0), gap: 6.0, align: .Center, style: bar }) { mut v =>
+    v.row("top-chrome", ui.Box { w: .Fill, h: .Fixed(44.0), gap: 8.0, align: .Center, style: bar }) { mut v =>
         // The close, minimise and zoom buttons of macOS lie over the start of this row.
         if std.os.target() is .MacOs { v.rect("window-buttons", ui.Box { w: .Fixed(62.0), h: .Fixed(1.0) }) }
-        let mark = v.style(ui.Style { bg: .Some(ucol(theme_accent())), radius: 6.0 })
-        v.rect("app-mark", ui.Box { w: .Fixed(18.0), h: .Fixed(18.0), style: mark })
-        tool_btn(mut v, s.dark_mode, "tab-writer", "Writer", s.active == TAB_WRITER, .SwitchApp(TAB_WRITER))
-        tool_btn(mut v, s.dark_mode, "tab-calc", "Calc", s.active == TAB_CALC, .SwitchApp(TAB_CALC))
-        tool_btn(mut v, s.dark_mode, "tab-slides", "Slides", s.active == TAB_SLIDES, .SwitchApp(TAB_SLIDES))
-        vsep(mut v, s.dark_mode, "top-sep1")
+        let mark = v.style(ui.Style { bg: .Some(ucol(theme_accent())), radius: 4.0 })
+        v.rect("app-mark", ui.Box { w: .Fixed(9.0), h: .Fixed(9.0), style: mark })
+        v.rect("top-gap0", ui.Box { w: .Fixed(4.0), h: .Fixed(1.0) })
+        mode_btn(mut v, s.dark_mode, "tab-writer", "Writer", s.active == TAB_WRITER, .SwitchApp(TAB_WRITER))
+        mode_btn(mut v, s.dark_mode, "tab-calc", "Calc", s.active == TAB_CALC, .SwitchApp(TAB_CALC))
+        mode_btn(mut v, s.dark_mode, "tab-slides", "Slides", s.active == TAB_SLIDES, .SwitchApp(TAB_SLIDES))
+        v.rect("top-gap1", ui.Box { w: .Fixed(6.0), h: .Fixed(1.0) })
         if s.active == TAB_WRITER {
             draw_doc_tabs_inline(mut v, s)
         } else {
-            lbl(mut v, active_file_label(s), theme_muted(s.dark_mode), 11.0)
+            lbl(mut v, active_file_label(s), theme_muted(s.dark_mode), 11.5)
         }
         v.rect("top-spacer", ui.Box { w: .Fill, h: .Fixed(1.0) })
         sec_btn(mut v, s.dark_mode, "tb-undo", "↶", .Undo)
         sec_btn(mut v, s.dark_mode, "tb-redo", "↷", .Redo)
+        v.rect("top-gap2", ui.Box { w: .Fixed(6.0), h: .Fixed(1.0) })
         sec_btn(mut v, s.dark_mode, "tb-theme", if s.dark_mode { "Light" } else { "Dark" }, .ToggleDarkMode)
-        tool_btn(mut v, s.dark_mode, "tb-help", symbol("ⓘ", "ℹ"), s.help_open, .ToggleHelpMenu)
-        vsep(mut v, s.dark_mode, "top-sep3")
+        sec_btn(mut v, s.dark_mode, "tb-help", symbol("ⓘ", "ℹ"), .ToggleHelpMenu)
+        v.rect("top-gap3", ui.Box { w: .Fixed(6.0), h: .Fixed(1.0) })
         sec_btn(mut v, s.dark_mode, "win-max", symbol("⛶", "□"), .WinMaximize)
         sec_btn(mut v, s.dark_mode, "win-close", "✕", .WinClose)
     }

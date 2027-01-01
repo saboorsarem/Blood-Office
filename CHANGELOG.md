@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Calmer shell.** The window chrome is one clean line: a small brand dot, the Writer / Calc / Slides switch as filled pills, the document tabs, then undo, redo, theme and the window buttons. The toolbar uses flat ghost buttons with short labels (`H1`, `H2`, `•`, `1.`, `Σ`) and a soft tinted state for the active style, list and alignment instead of a heavy ribbon border, and the status bar drops the duplicated file name so the page, word and zoom readouts sit on the right.
+- **Palette.** Dark mode is a neutral graphite (`#0E0F12` desk, `#141519` panels, `#23252B` hairlines) and the accent is the Blood Office red (`#E11D3A`) instead of blue; the light theme uses the same red on near-white. Group separators, button radii and hover colours were aligned across all three studios.
+
 ### Documentation
 
 - Replaced the README banner (`docs/screenshots/banner.png`) with the new Blood Office Futuristic Suite artwork and refreshed the star history chart, stars/downloads badges, and README star count (183 stars).

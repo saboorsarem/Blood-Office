@@ -15,18 +15,10 @@ fn draw_doc_tabs(mut v: ui.View<Msg>, s: State) {
     }
 }
 
-fn style_card(mut v: ui.View<Msg>, s: State, key: str, name: str, active: bool) {
-    let st = v.style(ui.Style {
-        bg: .Some(ucol(theme_card(s.dark_mode)))
-        hover_bg: .Some(ucol(theme_hover(s.dark_mode)))
-        border_w: if active { 2.0 } else { 1.0 }
-        border: .Some(ucol(if active { theme_accent() } else { theme_border(s.dark_mode) }))
-        color: .Some(ucol(theme_text(s.dark_mode)))
-        pad: ui.Insets.xy(7.0, 3.0)
-        radius: 6.0
-        font: ui.Font.sized(11.0, ui.FACE_REGULAR)
-    })
-    v.button_styled(key, name, st, .WStyle(name.clone()))
+fn style_card(mut v: ui.View<Msg>, s: State, key: str, name: str, label: str, active: bool) {
+    let look = st_tool(s.dark_mode, active)
+    let st = v.style(look)
+    v.button_styled(key, label, st, .WStyle(name.clone()))
 }
 
 fn draw_ribbon_tabs(mut v: ui.View<Msg>, s: State) {
@@ -146,7 +138,7 @@ fn draw_writer_ribbon(mut v: ui.View<Msg>, s: State) {
         v.row("home-a", ui.Box { w: .Fill, h: .Fixed(30.0), gap: 6.0, align: .Center }) { mut v =>
         let styles: [str; 8] = ["Normal", "Title", "Subtitle", "Heading 1", "Heading 2", "Heading 3", "Quote", "Code"]
         for i in 0..8u64 {
-            style_card(mut v, s, "st-${i}", styles[i].clone(), cur.style == styles[i])
+            style_card(mut v, s, "st-${i}", styles[i].clone(), styles[i].clone(), cur.style == styles[i])
         }
         vsep(mut v, s.dark_mode, "vs-st")
         tool_btn(mut v, s.dark_mode, "wstyles", "Styles Pane", s.styles_open, .ToggleStylesPane)
@@ -304,7 +296,7 @@ pub fn draw_writer(s: State, mut v: ui.View<Msg>, mut book: Widths, lay: WLayout
                     lbl_b(mut v, "STYLES", theme_text(s.dark_mode), 12.0)
                     let pane_styles: [str; 8] = ["Normal", "Title", "Subtitle", "Heading 1", "Heading 2", "Heading 3", "Quote", "Code"]
                     for pi in 0..8u64 {
-                        style_card(mut v, s, "sp-${pi}", pane_styles[pi].clone(), cur.style == pane_styles[pi])
+                        style_card(mut v, s, "sp-${pi}", pane_styles[pi].clone(), pane_styles[pi].clone(), cur.style == pane_styles[pi])
                     }
                 }
                 lbl_b(mut v, "Text Color", theme_text(s.dark_mode), 12.0)

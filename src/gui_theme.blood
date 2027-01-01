@@ -2,19 +2,21 @@ namespace office
 
 pub fn ucol(rgb: u32) -> ui.Color { ui.Color.from_rgb(rgb, 1.0) }
 
-pub fn theme_bg(dark: bool) -> u32 { if dark { 0x1A1A1Au32 } else { 0xFFFFFFu32 } }
-pub fn theme_panel(dark: bool) -> u32 { if dark { 0x222222u32 } else { 0xFFFFFFu32 } }
-pub fn theme_ribbon(dark: bool) -> u32 { if dark { 0x262626u32 } else { 0xFFFFFFu32 } }
-pub fn theme_card(dark: bool) -> u32 { if dark { 0x2A2A2Au32 } else { 0xFFFFFFu32 } }
-pub fn theme_hover(dark: bool) -> u32 { if dark { 0x2F2F2Fu32 } else { 0xFFFFFFu32 } }
-pub fn theme_border(dark: bool) -> u32 { if dark { 0x333333u32 } else { 0xCBD5E1u32 } }
-pub fn theme_text(dark: bool) -> u32 { if dark { 0xF3F4F8u32 } else { 0x0F172Au32 } }
-pub fn theme_muted(dark: bool) -> u32 { if dark { 0x9CA3AFu32 } else { 0x475569u32 } }
-pub fn theme_accent() -> u32 { 0x2F80EDu32 }
+pub fn theme_bg(dark: bool) -> u32 { if dark { 0x0E0F12u32 } else { 0xFFFFFFu32 } }
+pub fn theme_panel(dark: bool) -> u32 { if dark { 0x141519u32 } else { 0xFFFFFFu32 } }
+pub fn theme_ribbon(dark: bool) -> u32 { if dark { 0x121317u32 } else { 0xFAFAFBu32 } }
+pub fn theme_card(dark: bool) -> u32 { if dark { 0x1A1C21u32 } else { 0xFFFFFFu32 } }
+pub fn theme_hover(dark: bool) -> u32 { if dark { 0x22252Bu32 } else { 0xF1F2F5u32 } }
+pub fn theme_border(dark: bool) -> u32 { if dark { 0x23252Bu32 } else { 0xE4E6EBu32 } }
+pub fn theme_text(dark: bool) -> u32 { if dark { 0xF2F4F7u32 } else { 0x12141Au32 } }
+pub fn theme_muted(dark: bool) -> u32 { if dark { 0x8B929Eu32 } else { 0x6B7280u32 } }
+pub fn theme_accent() -> u32 { 0xE11D3Au32 }
 
-pub fn theme_chrome(dark: bool) -> u32 { if dark { 0x1E1E1Eu32 } else { 0xFFFFFFu32 } }
-pub fn theme_desk(dark: bool) -> u32 { if dark { 0x141414u32 } else { 0xFFFFFFu32 } }
-pub fn theme_input(dark: bool) -> u32 { if dark { 0x1F1F1Fu32 } else { 0xFFFFFFu32 } }
+pub fn theme_sep(dark: bool) -> u32 { if dark { 0x30343Cu32 } else { 0xD9DCE2u32 } }
+
+pub fn theme_chrome(dark: bool) -> u32 { if dark { 0x121317u32 } else { 0xFAFAFBu32 } }
+pub fn theme_desk(dark: bool) -> u32 { if dark { 0x0B0C0Fu32 } else { 0xF5F6F8u32 } }
+pub fn theme_input(dark: bool) -> u32 { if dark { 0x191B20u32 } else { 0xFFFFFFu32 } }
 pub fn theme_present() -> u32 { 0x0B0B12u32 }
 pub fn app_version() -> str { "0.17.0" }
 
@@ -23,10 +25,21 @@ pub fn shortcut_mod() -> str { if std.os.target() is .MacOs { "Cmd" } else { "Ct
 
 pub fn st_tool(dark: bool, active: bool) -> ui.Style {
     ui.Style {
+        bg: .Some(ucol(if active { if dark { 0x35141Bu32 } else { 0xFBE4E7u32 } } else { theme_ribbon(dark) }))
+        hover_bg: .Some(ucol(if active { if dark { 0x421A22u32 } else { 0xF7D6DBu32 } } else { theme_hover(dark) }))
+        color: .Some(ucol(if active { if dark { 0xFF7180u32 } else { 0xC4162Fu32 } } else { theme_text(dark) }))
+        pad: ui.Insets.xy(11.0, 6.0)
+        radius: 7.0
+        font: ui.Font.sized(12.0, if active { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR })
+    }
+}
+
+pub fn st_mode(dark: bool, active: bool) -> ui.Style {
+    ui.Style {
         bg: .Some(ucol(if active { theme_accent() } else { theme_ribbon(dark) }))
-        hover_bg: .Some(ucol(if active { 0x2563EBu32 } else { theme_hover(dark) }))
-        color: .Some(ucol(if active { 0xFFFFFFu32 } else { theme_text(dark) }))
-        pad: ui.Insets.xy(12.0, 6.0)
+        hover_bg: .Some(ucol(if active { 0xC4162Fu32 } else { theme_hover(dark) }))
+        color: .Some(ucol(if active { 0xFFFFFFu32 } else { theme_muted(dark) }))
+        pad: ui.Insets.xy(13.0, 6.0)
         radius: 8.0
         font: ui.Font.sized(12.0, ui.FACE_SEMIBOLD)
     }
@@ -34,13 +47,11 @@ pub fn st_tool(dark: bool, active: bool) -> ui.Style {
 
 pub fn st_sec(dark: bool) -> ui.Style {
     ui.Style {
-        bg: .Some(ucol(theme_card(dark)))
+        bg: .Some(ucol(theme_ribbon(dark)))
         hover_bg: .Some(ucol(theme_hover(dark)))
-        border_w: 1.0
-        border: .Some(ucol(theme_border(dark)))
         color: .Some(ucol(theme_text(dark)))
-        pad: ui.Insets.xy(9.0, 5.0)
-        radius: 6.0
+        pad: ui.Insets.xy(10.0, 6.0)
+        radius: 7.0
         font: ui.Font.sized(12.0, ui.FACE_REGULAR)
     }
 }
@@ -48,7 +59,7 @@ pub fn st_sec(dark: bool) -> ui.Style {
 pub fn st_prim() -> ui.Style {
     ui.Style {
         bg: .Some(ucol(theme_accent()))
-        hover_bg: .Some(ucol(0xEA394Bu32))
+        hover_bg: .Some(ucol(0xC4162Fu32))
         color: .Some(ucol(0xFFFFFFu32))
         pad: ui.Insets.xy(15.0, 6.0)
         radius: 8.0
@@ -91,7 +102,7 @@ fn tight(v: ui.View<Msg>) -> bool { v.vp().w < 1250.0 }
 
 pub fn tool_btn(mut v: ui.View<Msg>, dark: bool, key: str, label: str, active: bool, move msg: Msg) {
     let look = st_tool(dark, active)
-    look.pad = ui.Insets.xy(if tight(v) { 7.0 } else { 12.0 }, 6.0)
+    look.pad = ui.Insets.xy(if tight(v) { 7.0 } else { 11.0 }, 6.0)
     let st = v.style(look)
     v.button_styled(key, label, st, move msg)
 }
@@ -124,8 +135,8 @@ pub fn text_box_w(mut v: ui.View<Msg>, key: str, text: str, size: f32, color: u3
 }
 
 pub fn vsep(mut v: ui.View<Msg>, dark: bool, key: str) {
-    let st = v.style(ui.Style { bg: .Some(ucol(theme_border(dark))) })
-    v.rect(key, ui.Box { w: .Fixed(1.0), h: .Fixed(26.0), style: st })
+    let st = v.style(ui.Style { bg: .Some(ucol(theme_sep(dark))) })
+    v.rect(key, ui.Box { w: .Fixed(1.0), h: .Fixed(18.0), style: st })
 }
 
 pub fn text_color_for_hex(hex: str, fallback: u32) -> u32 {
@@ -141,3 +152,10 @@ pub fn ui_text_align(a: str) -> ui.TextAlign {
     }
 }
 pub fn zoom_scale(z: u64) -> f32 { z.to_f32() / 100.0 }
+
+pub fn mode_btn(mut v: ui.View<Msg>, dark: bool, key: str, label: str, active: bool, move msg: Msg) {
+    let look = st_mode(dark, active)
+    if tight(v) { look.pad = ui.Insets.xy(8.0, 6.0) }
+    let st = v.style(look)
+    v.button_styled(key, label, st, move msg)
+}
