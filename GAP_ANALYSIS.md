@@ -100,7 +100,8 @@ Legend: **Shipped** = already in the repo · **Partial** = some of the capabilit
 | Item | Status | Where | Gap |
 |---|---|---|---|
 | Slide masters / layouts / theme presets | **Partial** | layouts + 5 presets in `src/slides_model.blood`; masters in `src/pptx.blood` | Add editable master model |
-| Picture/table painting on the canvas | **Shipped** | `src/slide_paint.blood`, `src/slide_canvas.blood`, `image` package | — |
+| Picture/table painting on the canvas | **Shipped** | `src/slide_canvas.blood`, `src/slide_pics.blood` (full-resolution `ui.ImageId` via `ui.app.Runner.with_window` → `Window.upload_image`), `image` package | — |
+| On-canvas selection ring, drag-to-move and drag-resize | **Shipped** | `src/slide_drag.blood`: pointer coordinates from `ui.InputEvent`, corner grip for resize, undo snapshot per drag | Drag-rotate stays on the inspector |
 | Group scaling + group move | **Shipped** | `shape_group_bounds`, `shape_group_scale`, `shape_group_move` | — |
 | Picture crop on export | **Shipped** | `pptx_crop_src_rect` writes `a:srcRect` for fill/crop pictures | — |
 | Nested groups (group inside a group) | **Shipped** | `GroupNode` tree on `Slide`, recursive group ops and `p:grpSp` export/import |
