@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![estrelas](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![Licença: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Site do projeto](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Uma suíte de escritório nativa para desktop — Writer, Calc e Slides — escrita na linguagem de programação [Blood](https://github.com/anomalyco/blood).**
@@ -29,7 +29,7 @@
 
 O Blood Office executa três estúdios completos de documentos em uma única janela com aceleração de GPU, sobre os pacotes `ui` / `ui.app` / `ui.desktop` do próprio Blood (Win32 + Direct3D 12 + DirectWrite no Windows). Os modelos de documentos, o mecanismo de fórmulas da planilha, os codecs OpenXML, o suporte a CSV/Markdown e o gerador de PDF 1.4 são arquivos-fonte Blood puros — sem Electron, sem mecanismo de navegador, sem runtime de C# ou Python no aplicativo.
 
-> **Status da linguagem:** Blood está em pré-alpha. O Blood Office fixa o compilador e os pacotes em **`0.0.29`** em `package.blood` e `package.lock`.
+> **Status da linguagem:** Blood está em pré-alpha. O Blood Office fixa o compilador e os pacotes em **`0.0.30`** em `package.blood` e `package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ Códigos de saída: `0` sucesso, `1` falha de conversão ou de E/S, `2` uso inv�
 
 ## Compilação a partir do código-fonte
 
-O gerenciador de pacotes do Blood busca `ui`, `ui.app`, `ui.desktop`, `zip` e `xml` de `anomalyco/blood` na tag `v0.0.29` (`source: .Blood`, fixado em `package.lock`). `pdf` é uma dependência somente para testes, usada para verificar de forma cruzada os PDFs exportados.
+O gerenciador de pacotes do Blood busca `ui`, `ui.app`, `ui.desktop`, `zip` e `xml` de `anomalyco/blood` na tag `v0.0.30` (`source: .Blood`, fixado em `package.lock`). `pdf` é uma dependência somente para testes, usada para verificar de forma cruzada os PDFs exportados.
 
 ### Windows — Visual Studio C++ Build Tools (fluxo padrão)
 
@@ -302,4 +302,4 @@ Issues e pull requests são bem-vindos. Comece pelo [CONTRIBUTING.md](../../CONT
 
 [Licença MIT](../../LICENSE).
 
-Construído para o ecossistema da linguagem [Blood](https://github.com/anomalyco/blood) (Blood é licenciado sob MIT, `anomalyco/blood`, compilador e pacotes `v0.0.29`). Usa os pacotes de runtime oficiais do Blood `ui`, `ui.app`, `ui.desktop`, `zip` e `xml`, além do pacote `pdf` para verificação nos testes.
+Construído para o ecossistema da linguagem [Blood](https://github.com/anomalyco/blood) (Blood é licenciado sob MIT, `anomalyco/blood`, compilador e pacotes `v0.0.30`). Usa os pacotes de runtime oficiais do Blood `ui`, `ui.app`, `ui.desktop`, `zip` e `xml`, além do pacote `pdf` para verificação nos testes.

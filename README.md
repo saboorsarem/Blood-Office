@@ -12,7 +12,7 @@
 [![Downloads](docs/assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![GitHub stars](docs/assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![License: MIT](docs/assets/badges/license.svg)](LICENSE)
-[![Blood 0.0.29](docs/assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.30](docs/assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](docs/assets/badges/site.svg)](https://saboorsarem.com)
 
 **A native desktop office suite — Writer, Calc, and Slides — written in the [Blood](https://github.com/anomalyco/blood) programming language.**
@@ -28,7 +28,7 @@
 Blood Office runs three full document studios inside one GPU-accelerated window on Blood's own `ui` / `ui.app` / `ui.desktop` packages (Win32 + Direct3D 12 + DirectWrite on Windows, Vulkan on Linux, Metal on macOS). Document models, the spreadsheet formula engine, OpenXML codecs, CSV/Markdown support, and the PDF 1.4 writer are pure Blood source files — no Electron, no browser engine, no C# or Python runtime in the app.
 
 
-> **Language status:** Blood is pre-alpha. Blood Office pins compiler and packages to **`0.0.29`** in `package.blood` and `package.lock`.
+> **Language status:** Blood is pre-alpha. Blood Office pins compiler and packages to **`0.0.30`** in `package.blood` and `package.lock`.
 
 
 ---
@@ -201,7 +201,7 @@ Beyond the flags above, Blood Office ships an agent surface: `docs apply`, `shee
 
 ## Building from source
 
-Blood's package manager fetches `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` from `anomalyco/blood` at tag `v0.0.29` (`source: .Blood`, locked in `package.lock`). `pdf` is a runtime dependency: the document reader uses its parser for PDF text extraction, and the tests cross-check exported PDFs with it.
+Blood's package manager fetches `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` from `anomalyco/blood` at tag `v0.0.30` (`source: .Blood`, locked in `package.lock`). `pdf` is a runtime dependency: the document reader uses its parser for PDF text extraction, and the tests cross-check exported PDFs with it.
 
 ### Windows — Visual Studio C++ Build Tools (standard flow)
 
@@ -381,4 +381,4 @@ Blood Office is a member project of [Build on Blood](https://github.com/build-on
 
 [MIT License](LICENSE).
 
-Built for the [Blood](https://github.com/anomalyco/blood) language ecosystem (Blood is MIT-licensed, `anomalyco/blood`, compiler and packages `v0.0.29`). Uses Blood's official `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` runtime packages, and the `pdf` package for test verification.
+Built for the [Blood](https://github.com/anomalyco/blood) language ecosystem (Blood is MIT-licensed, `anomalyco/blood`, compiler and packages `v0.0.30`). Uses Blood's official `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` runtime packages, and the `pdf` package for test verification.

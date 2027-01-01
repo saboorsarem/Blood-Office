@@ -12,7 +12,7 @@
 [![ダウンロード数](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![スター](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![ライセンス: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![プロジェクトサイト](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **[Blood](https://github.com/anomalyco/blood) プログラミング言語で書かれたネイティブデスクトップオフィススイート —— Writer、Calc、Slides。**
@@ -29,7 +29,7 @@
 
 Blood Office は、Blood 独自の `ui` / `ui.app` / `ui.desktop` パッケージの上で、3 つのフルドキュメントスタジオを GPU アクセラレーション対応の 1 つのウィンドウで実行します（Windows では Win32 + Direct3D 12 + DirectWrite）。ドキュメントモデル、表計算の数式エンジン、OpenXML コーデック、CSV/Markdown サポート、PDF 1.4 書き出し機能はすべて純粋な Blood ソースファイルです。Electron もブラウザエンジンも使わず、アプリ内に C# や Python のランタイムもありません。
 
-> **言語ステータス:** Blood はプレアルファ段階です。Blood Office は `package.blood` と `package.lock` で、コンパイラとパッケージを **`0.0.29`** に固定しています。
+> **言語ステータス:** Blood はプレアルファ段階です。Blood Office は `package.blood` と `package.lock` で、コンパイラとパッケージを **`0.0.30`** に固定しています。
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## ソースからのビルド
 
-Blood のパッケージマネージャーは、`anomalyco/blood` のタグ `v0.0.29` から `ui`、`ui.app`、`ui.desktop`、`zip`、`xml` を取得します（`source: .Blood`、`package.lock` にロック）。`pdf` は、書き出した PDF を相互検証するためのテスト専用の依存パッケージです。
+Blood のパッケージマネージャーは、`anomalyco/blood` のタグ `v0.0.30` から `ui`、`ui.app`、`ui.desktop`、`zip`、`xml` を取得します（`source: .Blood`、`package.lock` にロック）。`pdf` は、書き出した PDF を相互検証するためのテスト専用の依存パッケージです。
 
 ### Windows — Visual Studio C++ Build Tools（標準フロー）
 
@@ -302,4 +302,4 @@ Issue やプルリクエストを歓迎します。まず [CONTRIBUTING.md](../.
 
 [MIT ライセンス](../../LICENSE)。
 
-[Blood](https://github.com/anomalyco/blood) 言語エコシステム向けに構築されています（Blood は MIT ライセンス、`anomalyco/blood`、コンパイラとパッケージは `v0.0.29`）。Blood の公式 `ui`、`ui.app`、`ui.desktop`、`zip`、`xml` ランタイムパッケージと、テスト検証のための `pdf` パッケージを使用しています。
+[Blood](https://github.com/anomalyco/blood) 言語エコシステム向けに構築されています（Blood は MIT ライセンス、`anomalyco/blood`、コンパイラとパッケージは `v0.0.30`）。Blood の公式 `ui`、`ui.app`、`ui.desktop`、`zip`、`xml` ランタイムパッケージと、テスト検証のための `pdf` パッケージを使用しています。

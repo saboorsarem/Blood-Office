@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Upgraded the pinned Blood toolchain and packages to **0.0.29** (`package.blood`; `package.lock` refreshed against tag `v0.0.29`). README, localized READMEs, badges, docs, CI workflows and the web OG card now reference `0.0.29`.
+- Upgraded the pinned Blood toolchain and packages to **0.0.30** (`package.blood`; `package.lock` refreshed against tag `v0.0.30`). README, localized READMEs, badges, docs, CI workflows and the web OG card now reference `0.0.30`. Blood 0.0.30 is a point release with no `std`/`pkg` signature changes.
 
 ### Fixed
 

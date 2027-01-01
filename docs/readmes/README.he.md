@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![כוכבים](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![רישיון: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![אתר הפרויקט](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **חבילת תוכנה משרדית נייטיבית לשולחן העבודה — Writer, Calc ו-Slides — הכתובה בשפת התכנות [Blood](https://github.com/anomalyco/blood).**
@@ -29,7 +29,7 @@
 
 Blood Office מריץ שלושה סטודיואים מלאים למסמכים בתוך חלון אחד עם האצת GPU, על גבי החבילות `ui` / `ui.app` / `ui.desktop` של Blood עצמה (Win32 + Direct3D 12 + DirectWrite ב-Windows). מודלי המסמכים, מנוע הנוסחאות של הגיליונות, מקודדי OpenXML, תמיכת CSV/Markdown וכותב ה-PDF 1.4 הם קובצי מקור Blood טהורים — בלי Electron, בלי מנוע דפדפן ובלי סביבת ריצה של C#‎ או Python ביישום.
 
-> **מצב השפה:** Blood עדיין בשלב pre-alpha. Blood Office מקבע את הקומפיילר והחבילות לגרסה **`0.0.29`** ב-`package.blood` וב-`package.lock`.
+> **מצב השפה:** Blood עדיין בשלב pre-alpha. Blood Office מקבע את הקומפיילר והחבילות לגרסה **`0.0.30`** ב-`package.blood` וב-`package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## בנייה מקוד המקור
 
-מנהל החבילות של Blood מוריד את `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` מ-`anomalyco/blood` בתג `v0.0.29` (`source: .Blood`, נעול ב-`package.lock`). `pdf` היא תלות לבדיקות בלבד, המשמשת לבדיקה צולבת של PDF שיוצאו.
+מנהל החבילות של Blood מוריד את `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` מ-`anomalyco/blood` בתג `v0.0.30` (`source: .Blood`, נעול ב-`package.lock`). `pdf` היא תלות לבדיקות בלבד, המשמשת לבדיקה צולבת של PDF שיוצאו.
 
 ### Windows — Visual Studio C++ Build Tools (התהליך הרגיל)
 
@@ -302,4 +302,4 @@ Issues ו-pull requests מתקבלים בברכה. התחילו מ-[CONTRIBUTING
 
 [רישיון MIT](../../LICENSE).
 
-נבנה עבור האקוסיסטם של שפת [Blood](https://github.com/anomalyco/blood) (Blood תחת רישיון MIT, `anomalyco/blood`, הקומפיילר והחבילות `v0.0.29`). משתמש בחבילות הריצה הרשמיות של Blood — `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` — ובחבילת ה-`pdf` לאימות בבדיקות.
+נבנה עבור האקוסיסטם של שפת [Blood](https://github.com/anomalyco/blood) (Blood תחת רישיון MIT, `anomalyco/blood`, הקומפיילר והחבילות `v0.0.30`). משתמש בחבילות הריצה הרשמיות של Blood — `ui`, `ui.app`, `ui.desktop`, `zip` ו-`xml` — ובחבילת ה-`pdf` לאימות בבדיקות.

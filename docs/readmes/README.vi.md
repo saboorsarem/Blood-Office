@@ -12,7 +12,7 @@
 [![Lượt tải xuống](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![sao](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![Giấy phép: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Trang dự án](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **Một bộ ứng dụng văn phòng desktop native — Writer, Calc, và Slides — được viết bằng ngôn ngữ lập trình [Blood](https://github.com/anomalyco/blood).**
@@ -29,7 +29,7 @@
 
 Blood Office chạy ba studio tài liệu đầy đủ trong cùng một cửa sổ được gia tốc bằng GPU, trên các gói `ui` / `ui.app` / `ui.desktop` riêng của Blood (Win32 + Direct3D 12 + DirectWrite trên Windows). Mô hình tài liệu, engine công thức bảng tính, các bộ codec OpenXML, hỗ trợ CSV/Markdown và trình ghi PDF 1.4 đều là những tệp nguồn Blood thuần túy — không có Electron, không có engine trình duyệt, không có runtime C# hay Python trong ứng dụng.
 
-> **Trạng thái ngôn ngữ:** Blood vẫn ở giai đoạn pre-alpha. Blood Office ghim trình biên dịch và các gói ở **`0.0.29`** trong `package.blood` và `package.lock`.
+> **Trạng thái ngôn ngữ:** Blood vẫn ở giai đoạn pre-alpha. Blood Office ghim trình biên dịch và các gói ở **`0.0.30`** trong `package.blood` và `package.lock`.
 
 
 ---
@@ -139,7 +139,7 @@ Mã thoát: `0` thành công, `1` lỗi chuyển đổi hay I/O, `2` cách dùng
 
 ## Xây dựng từ mã nguồn
 
-Trình quản lý gói của Blood tải `ui`, `ui.app`, `ui.desktop`, `zip` và `xml` từ `anomalyco/blood` tại tag `v0.0.29` (`source: .Blood`, được khoá trong `package.lock`). `pdf` là phần phụ thuộc chỉ dùng cho kiểm thử, được dùng để đối chiếu chéo các PDF đã xuất.
+Trình quản lý gói của Blood tải `ui`, `ui.app`, `ui.desktop`, `zip` và `xml` từ `anomalyco/blood` tại tag `v0.0.30` (`source: .Blood`, được khoá trong `package.lock`). `pdf` là phần phụ thuộc chỉ dùng cho kiểm thử, được dùng để đối chiếu chéo các PDF đã xuất.
 
 ### Windows — Visual Studio C++ Build Tools (quy trình chuẩn)
 
@@ -302,4 +302,4 @@ Issue và pull request đều được hoan nghênh. Hãy bắt đầu với [CO
 
 [Giấy phép MIT](../../LICENSE).
 
-Được xây dựng cho hệ sinh thái ngôn ngữ [Blood](https://github.com/anomalyco/blood) (Blood theo giấy phép MIT, `anomalyco/blood`, trình biên dịch và các gói `v0.0.29`). Sử dụng các gói runtime chính thức của Blood gồm `ui`, `ui.app`, `ui.desktop`, `zip` và `xml`, cùng gói `pdf` để xác minh kiểm thử.
+Được xây dựng cho hệ sinh thái ngôn ngữ [Blood](https://github.com/anomalyco/blood) (Blood theo giấy phép MIT, `anomalyco/blood`, trình biên dịch và các gói `v0.0.30`). Sử dụng các gói runtime chính thức của Blood gồm `ui`, `ui.app`, `ui.desktop`, `zip` và `xml`, cùng gói `pdf` để xác minh kiểm thử.

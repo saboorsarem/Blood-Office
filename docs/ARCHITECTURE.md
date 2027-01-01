@@ -1,6 +1,6 @@
 # Architecture
 
-Blood Office is a single-process, native desktop application written in [Blood](https://github.com/anomalyco/blood) `0.0.29`. It combines three document studios (Writer, Calc, Slides) behind one GPU-accelerated window and exposes the same document engines through a command-line converter.
+Blood Office is a single-process, native desktop application written in [Blood](https://github.com/anomalyco/blood) `0.0.30`. It combines three document studios (Writer, Calc, Slides) behind one GPU-accelerated window and exposes the same document engines through a command-line converter.
 
 The design follows three constraints:
 
@@ -221,7 +221,7 @@ The Blood Office logo (`assets/icon/blood-office.png`, a 600×600 RGBA image wit
 - **On-demand formula evaluation.** Formulas are parsed and evaluated per cell with a recursion-depth guard instead of building a dependency graph. This is simple and fast for typical sheets; large dependency chains and cross-sheet references are intentionally out of scope.
 - **One blank PowerPoint layout.** Export uses a single master/layout and positions shapes explicitly. PowerPoint and LibreOffice render the deck faithfully, while users cannot re-flow slides through alternative layouts inside PowerPoint.
 - **Self-contained JSON formats.** Native files store the full model directly, avoiding lossy mapping through OOXML for local saves.
-- **Pinned pre-alpha toolchain.** Blood `0.0.29` is pinned in `package.blood` and `package.lock`; upgrades are deliberate and validated through the full CI matrix.
+- **Pinned pre-alpha toolchain.** Blood `0.0.30` is pinned in `package.blood` and `package.lock`; upgrades are deliberate and validated through the full CI matrix.
 
 ---
 

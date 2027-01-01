@@ -12,7 +12,7 @@
 [![Downloads](../assets/badges/downloads.svg)](https://github.com/saboorsarem/Blood-Office/releases)
 [![ستاره‌ها](../assets/badges/stars.svg)](https://github.com/saboorsarem/Blood-Office/stargazers)
 [![لایسنس: MIT](../assets/badges/license.svg)](../../LICENSE)
-[![Blood 0.0.29](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
+[![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![سایت پروژه](../assets/badges/site.svg)](https://saboorsarem.com)
 
 **بسته‌ی نرم‌افزار اداری اصیل برای دسکتاپ — Writer، Calc و Slides — نوشته‌شده به زبان برنامه‌نویسی [Blood](https://github.com/anomalyco/blood).**
@@ -29,7 +29,7 @@
 
 Blood Office سه استودیوی کامل اسناد را در یک پنجره‌ی با شتاب‌دهی GPU اجرا می‌کند، روی بسته‌های خودِ زبان Blood یعنی `ui` / `ui.app` / `ui.desktop` (Win32 + Direct3D 12 + DirectWrite در ویندوز). مدل‌های سند، انجن فورمولای جدول‌های محاسباتی، انکودرهای OpenXML، پشتیبانی CSV/Markdown و تولیدکننده‌ی PDF 1.4 همگی فایل‌های منبع خالص Blood هستند — بدون Electron، بدون انجن براوزر و بدون محیط اجرای C#‎ یا Python در برنامه.
 
-> **وضعیت زبان:** زبان Blood هنوز در مرحله‌ی pre-alpha است. Blood Office کمپایلر و بسته‌ها را روی نسخه‌ی **`0.0.29`** در `package.blood` و `package.lock` ثابت نگه می‌دارد.
+> **وضعیت زبان:** زبان Blood هنوز در مرحله‌ی pre-alpha است. Blood Office کمپایلر و بسته‌ها را روی نسخه‌ی **`0.0.30`** در `package.blood` و `package.lock` ثابت نگه می‌دارد.
 
 
 ---
@@ -139,7 +139,7 @@ blood-office --help                    Show help
 
 ## ساخت از کود منبع
 
-مدیر بسته‌ی Blood بسته‌های `ui`، `ui.app`، `ui.desktop`، `zip` و `xml` را از `anomalyco/blood` در تگ `v0.0.29` (`source: .Blood`، قفل‌شده در `package.lock`) می‌گیرد. `pdf` وابستگی مخصوص آزمایش است که برای تطبیق متقاطع PDFهای صادرشده به کار می‌رود.
+مدیر بسته‌ی Blood بسته‌های `ui`، `ui.app`، `ui.desktop`، `zip` و `xml` را از `anomalyco/blood` در تگ `v0.0.30` (`source: .Blood`، قفل‌شده در `package.lock`) می‌گیرد. `pdf` وابستگی مخصوص آزمایش است که برای تطبیق متقاطع PDFهای صادرشده به کار می‌رود.
 
 ### Windows — Visual Studio C++ Build Tools (روش معیاری)
 
@@ -302,4 +302,4 @@ Blood Office یک برنامه‌ی اصلی و قابل‌اعتنا است، �
 
 [لایسنس MIT](../../LICENSE).
 
-برای اکوسیستم زبان [Blood](https://github.com/anomalyco/blood) ساخته شده است (Blood تحت لایسنس MIT است، `anomalyco/blood`، کمپایلر و بسته‌ها `v0.0.29`). از بسته‌های رسمی رن‌تایم Blood یعنی `ui`، `ui.app`، `ui.desktop`، `zip` و `xml`، و از بسته‌ی `pdf` برای تصدیق آزمایش‌ها استفاده می‌کند.
+برای اکوسیستم زبان [Blood](https://github.com/anomalyco/blood) ساخته شده است (Blood تحت لایسنس MIT است، `anomalyco/blood`، کمپایلر و بسته‌ها `v0.0.30`). از بسته‌های رسمی رن‌تایم Blood یعنی `ui`، `ui.app`، `ui.desktop`، `zip` و `xml`، و از بسته‌ی `pdf` برای تصدیق آزمایش‌ها استفاده می‌کند.

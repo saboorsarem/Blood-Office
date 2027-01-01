@@ -224,7 +224,7 @@ priv fn run_cli_inner(args: Vec<str>) -> Option<u8> needs { std.sys.Fs, std.sys.
     if args.is_empty() { return .None }
     let a0 = args[0]
     if a0 == "--version" || a0 == "-v" {
-        cli_out("Blood Office ${app_version()} (built with Blood 0.0.29)\n")?
+        cli_out("Blood Office ${app_version()} (built with Blood 0.0.30)\n")?
         return .Some(0u8)
     }
     if a0 == "--help" || a0 == "-h" {

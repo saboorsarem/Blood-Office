@@ -12,7 +12,7 @@ Blood Office (`saboorsarem/Blood-Office`) is a native Writer/Calc/Slides suite w
 ## Binary and build
 
 - Released exe: download `blood-office-windows-x86_64.zip` (or the standalone `blood-office.exe`) from the repo's Releases page.
-- Build from source (Windows, Blood toolchain `0.0.29` pinned in `package.blood`):
+- Build from source (Windows, Blood toolchain `0.0.30` pinned in `package.blood`):
   `python scripts/windows_toolchain.py check | lint | test | build` (build outputs `.blood-win/blood-office.exe`).
 - Every command below is `blood-office ...` — substitute the exe path.
 
