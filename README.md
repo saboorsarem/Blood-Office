@@ -365,7 +365,7 @@ Blood Office is a member project of [Build on Blood](https://github.com/build-on
 
 ## Star history
 
-**174 stars** on GitHub — thank you to everyone who has starred Blood Office. Star the repository or follow the chart below to see how the community is growing.
+**179 stars** on GitHub — thank you to everyone who has starred Blood Office. Star the repository or follow the chart below to see how the community is growing.
 
 <p align="center">
   <picture>
