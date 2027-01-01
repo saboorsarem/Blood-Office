@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+
+- Replaced the README banner (`docs/screenshots/banner.png`) with the new Blood Office Futuristic Suite artwork and refreshed the star history chart, stars/downloads badges, and README star count (183 stars).
+
 ## [0.17.0] - 2027-01-02
 
 ### Changed
