@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Simpler interface.** Each studio opens with one toolbar row of everyday actions; **More** shows the full tabbed menus and **Less** hides them.
+- The Writer outline and the side panel of Writer and Slides are closed at start. The outline is under View; the side panel has a **Panel** button and now scrolls.
+- The side panel no longer repeats controls that the menus have (track changes, indent, line spacing, page settings).
+- The status bar no longer shows the version or the Fit buttons (both stay in the menus), and the Calc formula bar hint and the Rows/Cols scroll buttons are gone.
 - Upgraded the pinned Blood toolchain and packages to **0.0.30** (`package.blood`; `package.lock` refreshed against tag `v0.0.30`). README, localized READMEs, badges, docs, CI workflows and the web OG card now reference `0.0.30`. Blood 0.0.30 is a point release with no `std`/`pkg` signature changes.
 
 ### Fixed

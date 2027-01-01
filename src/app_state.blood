@@ -22,6 +22,8 @@ pub struct DocTab {
 pub enum Msg {
     ToggleDarkMode
     ToggleSidebar
+    ToggleOutline
+    ToggleRibbon
     LogoHover(bool)
     ToggleHelpMenu
     CloseHelpMenu
@@ -335,6 +337,9 @@ pub struct State {
     pub help_open: bool = false
     pub dark_mode: bool = true
     pub ribbon_tab: str = "Home"
+    /// The tabbed menus; closed, a single row of everyday actions is shown.
+    pub ribbon_open: bool = false
+    pub outline_open: bool = false
     pub track_changes: bool = false
     pub comments_open: bool = false
     pub comment_buf: str = ""
@@ -354,7 +359,7 @@ pub struct State {
     pub slide_draw: bool = false
     pub slide_recording: str = ""
     pub notes_open: bool = true
-    pub inspector_open: bool = true
+    pub inspector_open: bool = false
 }
 
 pub fn initial_state(initial_tab: u64) -> State {
@@ -1554,6 +1559,8 @@ pub fn apply_ui_msg(mut s: State, move msg: Msg) {
         .PresentNext => { if s.slides.active + 1 < s.slides.slides.len() { s.slides.active += 1 } else { s.presenting = false } }
         .PresentPrev => { if s.slides.active > 0 { s.slides.active -= 1 } }
         .ToggleSidebar => { s.sidebar_open = !s.sidebar_open; s.help_open = false }
+        .ToggleOutline => { s.outline_open = !s.outline_open }
+        .ToggleRibbon => { s.ribbon_open = !s.ribbon_open }
         .LogoHover(h) => { s.logo_hovered = h }
         .ToggleHelpMenu => { s.help_open = !s.help_open }
         .CloseHelpMenu => { s.help_open = false }

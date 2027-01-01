@@ -1,6 +1,6 @@
 namespace office
 
-const PAGE_CHROME_H: f32 = 116.0
+const PAGE_CHROME_H: f32 = 86.0
 const DESK_PAD: f32 = 20.0
 
 struct WPiece {
@@ -30,7 +30,7 @@ pub fn writer_layout(mut v: ui.View<Msg>, mut book: Widths, s: State) -> WLayout
 }
 
 fn desk_width(v: ui.View<Msg>, s: State) -> f32 {
-    v.vp().w - (if s.sidebar_open { 200.0 } else { 0.0 }) - (if s.inspector_open { 248.0 } else { 34.0 })
+    v.vp().w - (if s.outline_open { 200.0 } else { 0.0 }) - (if s.inspector_open { 248.0 } else { 0.0 })
 }
 
 fn page_zoom(v: ui.View<Msg>, s: State) -> f32 {

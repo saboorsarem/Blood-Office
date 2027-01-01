@@ -206,9 +206,9 @@ test "apply_ui_msg styles pane, inspector, and File ribbon tab" {
     assert s.styles_open
     apply_ui_msg(mut s, .ToggleStylesPane)
     assert !s.styles_open
-    assert s.inspector_open
-    apply_ui_msg(mut s, .ToggleInspector)
     assert !s.inspector_open
+    apply_ui_msg(mut s, .ToggleInspector)
+    assert s.inspector_open
     apply_ui_msg(mut s, .RibbonTab("File"))
     assert s.ribbon_tab == "File"
 }
@@ -446,4 +446,15 @@ test "slides shrink to the space and never grow past full size" {
     assert fit_scale(850.0, 478.0, 2000.0, 239.0) == 0.5
     assert fit_scale(850.0, 478.0, 0.0, 0.0) == 0.2
     assert slide_height("4:3", 800.0) == 600.0
+}
+
+test "apply_ui_msg opens the full menus and the outline on request" {
+    let s = initial_state(0)
+    assert !s.ribbon_open
+    assert !s.outline_open
+    apply_ui_msg(mut s, .ToggleRibbon)
+    apply_ui_msg(mut s, .ToggleOutline)
+    assert s.ribbon_open
+    assert s.outline_open
+    assert s.sidebar_open
 }

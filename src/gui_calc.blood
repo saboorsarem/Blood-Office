@@ -7,6 +7,8 @@ fn draw_calc_ribbon(mut v: ui.View<Msg>, s: State) {
         for i in 0..8u64 {
             tool_btn(mut v, s.dark_mode, "ct-${i}", tabs[i].clone(), s.calc_tab == tabs[i], .CalcTab(tabs[i].clone()))
         }
+        v.space()
+        menu_toggle(mut v, s)
     }
     let rb = v.style(st_box(theme_ribbon(s.dark_mode), 10.0, 6.0, 0.0))
     let cell = if s.calc.active < s.calc.sheets.len() { get_cell(s.calc.sheets[s.calc.active], s.c_row, s.c_col) } else { Cell {} }
@@ -190,18 +192,22 @@ fn draw_calc_formula_bar(mut v: ui.View<Msg>, s: State) {
         bind_edit_keys(mut v)
         sec_btn(mut v, s.dark_mode, "c-bar-cancel", "✕", .CalcSelect(s.c_row, s.c_col))
         prim_btn(mut v, "c-bar-apply", "✓", .CommitBar)
-        lbl(mut v, "Type in a cell  •  Drag or Shift to select  •  Formulas start with =", theme_muted(s.dark_mode), 11.0)
     }
 }
 
-const CALC_CHROME_H: f32 = 196.0
+// Top bar, sheet tabs and status bar; the toolbar is added by calc_window_view.
+const CALC_CHROME_H: f32 = 118.0
 const CALC_FBAR_H: f32 = 46.0
 const CALC_CHART_W: f32 = 260.0
+
+fn calc_toolbar_h(s: State) -> f32 {
+    if s.ribbon_open { MENU_TABS_H + MENU_BODY_H } else { SIMPLE_BAR_H }
+}
 
 fn calc_window_view(mut v: ui.View<Msg>, s: State) -> GridView {
     let bar = if s.c_show_fbar { CALC_FBAR_H } else { 0.0 }
     let chart = if s.calc.sheets[s.calc.active].charts.len() > 0 { CALC_CHART_W } else { 0.0 }
-    grid_view_for(s, v.width() - chart, v.height() - CALC_CHROME_H - bar)
+    grid_view_for(s, v.width() - chart, v.height() - CALC_CHROME_H - calc_toolbar_h(s) - bar)
 }
 
 fn calc_visible_cells(sheet: Sheet, s: State, rows: u64, cols: u64) -> Vec<Option<u64>> {
@@ -566,20 +572,13 @@ fn draw_calc_sheet_tabs(mut v: ui.View<Msg>, s: State) {
             tool_btn(mut v, s.dark_mode, "ctab-${i}", s.calc.sheets[i].name.clone(), s.calc.active == i, .CalcSwitchSheet(i))
         }
         prim_btn(mut v, "c-add-sheet", "+", .CalcAddSheet)
-        vsep(mut v, s.dark_mode, "cvs-nav")
-        sec_btn(mut v, s.dark_mode, "c-rup", "Rows ↑", .CalcGridShift(CALC_AXIS_ROW, false))
-        sec_btn(mut v, s.dark_mode, "c-rdn", "Rows ↓", .CalcGridShift(CALC_AXIS_ROW, true))
-        sec_btn(mut v, s.dark_mode, "c-clt", "Cols ◀", .CalcGridShift(CALC_AXIS_COL, false))
-        sec_btn(mut v, s.dark_mode, "c-crt", "Cols ▶", .CalcGridShift(CALC_AXIS_COL, true))
-        v.space()
-        lbl(mut v, "${s.calc.sheets.len()} sheet(s)  •  ${s.calc.sheets[s.calc.active].name}  •  ${cell_ref(s.c_row, s.c_col)}", theme_muted(s.dark_mode), 11.0)
     }
 }
 
 pub fn draw_calc(s: State, mut v: ui.View<Msg>) {
     let view = calc_window_view(mut v, s)
     v.col("calc-root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-        draw_calc_ribbon(mut v, s)
+        if s.ribbon_open { draw_calc_ribbon(mut v, s) } else { draw_calc_bar(mut v, s) }
         if s.c_show_fbar { draw_calc_formula_bar(mut v, s) }
         let body = v.style(st_box(theme_panel(s.dark_mode), 0.0, 0.0, 0.0))
         let charts = s.calc.sheets[s.calc.active].charts

@@ -94,7 +94,8 @@ Rendered by Blood Office's native Direct3D 12 + DirectWrite pipeline (1440×900 
 - All three documents stay open at once; switching Writer / Calc / Slides never discards work.
 - Undo / Redo buttons in the top chrome, separate undo/redo history per studio, native Win32 Open/Save dialogs via `ui.desktop`, shortcuts (`Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+O`, `Ctrl+N`, `Ctrl+Z`, `Ctrl+Y`, `Esc`), status bar, modal dialogs, starter templates, and batch CLI conversion.
 - Native application icon (the transparent rounded-square Blood Office logo) embedded as a Windows icon resource and applied to the window, taskbar, and Alt+Tab switcher at runtime.
-- Tabbed ribbon per studio (Writer: File / Home / Insert / Draw / Design / Layout / References / Mailings / Review / View; Calc: Home / Insert / Page Layout / Formulas / Data / Review / View; Slides: File / Home / Insert / Draw / Design / Transitions / Animations / Slide Show / Record / Review / View), working zoom (Ctrl+= / Ctrl+- / Ctrl+0, status-bar − / +, and separate Fit W / Fit P buttons, 25–400% stored per Writer document tab), multi-document tabs, a merged single-row top bar with window controls, Styles gallery cards with a Styles Pane toggle, a collapsible Inspector, and a compact dark palette with a blue accent.
+- A one-row toolbar for everyday actions; **More** opens the menus below.
+- Tabbed ribbon per studio (Writer: File / Home / Insert / Draw / Design / Layout / References / Mailings / Review / View; Calc: Home / Insert / Page Layout / Formulas / Data / Review / View; Slides: File / Home / Insert / Draw / Design / Transitions / Animations / Slide Show / Record / Review / View), working zoom (Ctrl+= / Ctrl+- / Ctrl+0, status-bar − / +, and fit-width / fit-page buttons under View, 25–400% stored per Writer document tab), multi-document tabs, a merged single-row top bar with window controls, Styles gallery cards with a Styles Pane toggle, a side panel that opens on request, and a compact dark palette with a blue accent.
 - **Slides effects:** 14 transition presets with duration and on-click/after timing, 9 animation presets with start mode, duration and delay, Apply To All, eight design themes, 16:9 / 4:3 size, slide sorter and outline views; transitions and animations round-trip through `.pptx`.
 - **Slides shape kinds:** pictures (embedded media parts + relationships), tables (DrawingML `a:tbl`) and group containers (`p:grpSp`) alongside text, title, subtitle, body and rect shapes; group/ungroup, group-aware move/resize/rotate/delete, and Insert -> Pictures / Table actions.
 - **Slides canvas painting (v0.10.0):** picture shapes decode PNG/JPEG/GIF/WebP/BMP/QOI/PPM bytes to RGBA with the pure-Blood `image` package and paint on the canvas and in Present mode at full resolution, where they are placed; drag to move them and drag the corner to resize; table shapes paint as a bordered grid with a bold header row; the inspector edits table cells and scales groups (-/+).
@@ -289,6 +290,7 @@ src/
   app_state.blood      State, Msg, undo/redo stacks, pure update transitions
   app_files.blood      File dialogs (ui.desktop) and filesystem open/save
   gui_theme.blood      Design tokens, styles, ribbon helpers
+  gui_simple.blood     One-row toolbar shown while the menus are closed
   gui_writer.blood     Writer ribbon, outline rail, A4 canvas, inspector
   gui_page.blood       Writer page: drawing and input
   writer_layout.blood  Lines and pages

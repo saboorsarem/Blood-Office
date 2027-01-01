@@ -46,8 +46,8 @@ pub fn fit_scale(w: f32, h: f32, space_w: f32, space_h: f32) -> f32 {
 }
 
 fn slide_canvas_scale(mut v: ui.View<Msg>, s: State) -> f32 {
-    let panels: f32 = (if s.sidebar_open { 205.0 } else { 0.0 }) + 224.0 + 36.0
-    let bars: f32 = 210.0 + (if s.notes_open { 54.0 } else { 0.0 })
+    let panels: f32 = (if s.sidebar_open { 205.0 } else { 0.0 }) + (if s.inspector_open { 224.0 } else { 0.0 }) + 36.0
+    let bars: f32 = 132.0 + (if s.ribbon_open { MENU_TABS_H + MENU_BODY_H } else { SIMPLE_BAR_H }) + (if s.notes_open { 54.0 } else { 0.0 })
     fit_scale(SLIDE_W, slide_height(s.slides.size, SLIDE_W), v.width() - panels, v.height() - bars) * zoom_scale(s.zoom)
 }
 
@@ -250,129 +250,136 @@ fn draw_slide_editor(mut v: ui.View<Msg>, s: State, zs: f32) {
 }
 
 pub fn draw_slides(s: State, mut v: ui.View<Msg>) {
-    let tabstrip = v.style(st_box(theme_ribbon(s.dark_mode), 0.0, 0.0, 0.0))
-    v.row("s-tabs", ui.Box { w: .Fill, h: .Fixed(30.0), gap: 4.0, align: .Center, style: tabstrip }) { mut v =>
-        let tabs: [str; 11] = ["File", "Home", "Insert", "Draw", "Design", "Transitions", "Animations", "Slide Show", "Record", "Review", "View"]
-        for i in 0..11u64 {
-            tool_btn(mut v, s.dark_mode, "st-${i}", tabs[i].clone(), s.slide_tab == tabs[i], .SlideTab(tabs[i].clone()))
+    if !s.ribbon_open {
+        draw_slides_bar(mut v, s)
+    } else {
+        let tabstrip = v.style(st_box(theme_ribbon(s.dark_mode), 0.0, 0.0, 0.0))
+        v.row("s-tabs", ui.Box { w: .Fill, h: .Fixed(30.0), gap: 4.0, align: .Center, style: tabstrip }) { mut v =>
+            let tabs: [str; 11] = ["File", "Home", "Insert", "Draw", "Design", "Transitions", "Animations", "Slide Show", "Record", "Review", "View"]
+            for i in 0..11u64 {
+                tool_btn(mut v, s.dark_mode, "st-${i}", tabs[i].clone(), s.slide_tab == tabs[i], .SlideTab(tabs[i].clone()))
+            }
+            v.space()
+            menu_toggle(mut v, s)
         }
-    }
-    let rb = v.style(st_box(theme_ribbon(s.dark_mode), 10.0, 6.0, 0.0))
-    v.row("s-ribbon", ui.Box { w: .Fill, h: .Fixed(48.0), gap: 5.0, align: .Center, style: rb }) { mut v =>
-        let sl = if s.slides.active < s.slides.slides.len() { s.slides.slides[s.slides.active].clone() } else { Slide {} }
-        if s.slide_tab == "File" {
-            prim_btn(mut v, "sf-new", "+ New", .OpenModal("new"))
-            sec_btn(mut v, s.dark_mode, "sf-open", "Open", .OpenDialog)
-            sec_btn(mut v, s.dark_mode, "sf-save", "Save", .Save)
-            sec_btn(mut v, s.dark_mode, "sf-saveas", "Save As", .SaveAs)
-            prim_btn(mut v, "sf-export", "Export PPTX", .ExportPrimary)
-            lbl(mut v, "Blood Office ${app_version()}", theme_muted(s.dark_mode), 11.0)
-        } else if s.slide_tab == "Transitions" {
-            let tnames: [str; 14] = ["none", "morph", "fade", "push", "wipe", "split", "reveal", "cut", "randomBars", "shape", "uncover", "cover", "flash", "fallOver"]
-            let tlabels: [str; 14] = ["None", "Morph", "Fade", "Push", "Wipe", "Split", "Reveal", "Cut", "Random Bars", "Shape", "Uncover", "Cover", "Flash", "Fall Over"]
-            let cur_t = slide_transition_active(sl)
-            for ti in 0..14u64 {
-                tool_btn(mut v, s.dark_mode, "tr-${ti}", tlabels[ti].clone(), cur_t == tnames[ti], .SlideTransition(tnames[ti].clone()))
+        let rb = v.style(st_box(theme_ribbon(s.dark_mode), 10.0, 6.0, 0.0))
+        v.row("s-ribbon", ui.Box { w: .Fill, h: .Fixed(48.0), gap: 5.0, align: .Center, style: rb }) { mut v =>
+            let sl = if s.slides.active < s.slides.slides.len() { s.slides.slides[s.slides.active].clone() } else { Slide {} }
+            if s.slide_tab == "File" {
+                prim_btn(mut v, "sf-new", "+ New", .OpenModal("new"))
+                sec_btn(mut v, s.dark_mode, "sf-open", "Open", .OpenDialog)
+                sec_btn(mut v, s.dark_mode, "sf-save", "Save", .Save)
+                sec_btn(mut v, s.dark_mode, "sf-saveas", "Save As", .SaveAs)
+                prim_btn(mut v, "sf-export", "Export PPTX", .ExportPrimary)
+                lbl(mut v, "Blood Office ${app_version()}", theme_muted(s.dark_mode), 11.0)
+            } else if s.slide_tab == "Transitions" {
+                let tnames: [str; 14] = ["none", "morph", "fade", "push", "wipe", "split", "reveal", "cut", "randomBars", "shape", "uncover", "cover", "flash", "fallOver"]
+                let tlabels: [str; 14] = ["None", "Morph", "Fade", "Push", "Wipe", "Split", "Reveal", "Cut", "Random Bars", "Shape", "Uncover", "Cover", "Flash", "Fall Over"]
+                let cur_t = slide_transition_active(sl)
+                for ti in 0..14u64 {
+                    tool_btn(mut v, s.dark_mode, "tr-${ti}", tlabels[ti].clone(), cur_t == tnames[ti], .SlideTransition(tnames[ti].clone()))
+                }
+                vsep(mut v, s.dark_mode, "trvs1")
+                sec_btn(mut v, s.dark_mode, "tr-d-", "Dur −", .SlideTransDurStep(-1))
+                lbl(mut v, "${format_decimal(sl.trans_dur, 2, false)}s", theme_muted(s.dark_mode), 11.0)
+                sec_btn(mut v, s.dark_mode, "tr-d+", "Dur +", .SlideTransDurStep(1))
+                vsep(mut v, s.dark_mode, "trvs2")
+                tool_btn(mut v, s.dark_mode, "tr-click", "On Click", sl.trans_advance == "click", .SlideTransAdvance("click"))
+                tool_btn(mut v, s.dark_mode, "tr-after", "After", sl.trans_advance == "after", .SlideTransAdvance("after"))
+                sec_btn(mut v, s.dark_mode, "tr-a-", "−", .SlideTransAfterStep(-1))
+                lbl(mut v, "${format_decimal(sl.trans_after, 1, false)}s", theme_muted(s.dark_mode), 11.0)
+                sec_btn(mut v, s.dark_mode, "tr-a+", "+", .SlideTransAfterStep(1))
+                prim_btn(mut v, "tr-all", "Apply To All", .SlideTransApplyAll)
+            } else if s.slide_tab == "Animations" {
+                let anames: [str; 9] = ["none", "appear", "fade", "flyIn", "floatIn", "growShrink", "blinds", "checkerboard", "disappear"]
+                let alabels: [str; 9] = ["None", "Appear", "Fade", "Fly In", "Float In", "Grow/Shrink", "Blinds", "Checkerboard", "Disappear"]
+                let cur_a = slide_anim_active(sl)
+                for ai in 0..9u64 {
+                    tool_btn(mut v, s.dark_mode, "an-${ai}", alabels[ai].clone(), cur_a == anames[ai], .SlideAnim(anames[ai].clone()))
+                }
+                vsep(mut v, s.dark_mode, "anvs1")
+                tool_btn(mut v, s.dark_mode, "an-click", "On Click", sl.anim_start == "on_click", .SlideAnimStart("on_click"))
+                tool_btn(mut v, s.dark_mode, "an-with", "With Previous", sl.anim_start == "with_previous", .SlideAnimStart("with_previous"))
+                tool_btn(mut v, s.dark_mode, "an-after", "After Previous", sl.anim_start == "after_previous", .SlideAnimStart("after_previous"))
+                vsep(mut v, s.dark_mode, "anvs2")
+                sec_btn(mut v, s.dark_mode, "an-d-", "Dur −", .SlideAnimDurStep(-1))
+                lbl(mut v, "${format_decimal(sl.anim_dur, 2, false)}s", theme_muted(s.dark_mode), 11.0)
+                sec_btn(mut v, s.dark_mode, "an-d+", "Dur +", .SlideAnimDurStep(1))
+                sec_btn(mut v, s.dark_mode, "an-l-", "Delay −", .SlideAnimDelayStep(-1))
+                lbl(mut v, "${format_decimal(sl.anim_delay, 2, false)}s", theme_muted(s.dark_mode), 11.0)
+                sec_btn(mut v, s.dark_mode, "an-l+", "Delay +", .SlideAnimDelayStep(1))
+                prim_btn(mut v, "an-all", "Apply To All", .SlideAnimApplyAll)
+                lbl(mut v, if s.shape_sel.len() > 0 { "Target: ${s.shape_sel.len()} selected shape(s)" } else { "Target: slide title" }, theme_muted(s.dark_mode), 11.0)
+            } else if s.slide_tab == "Draw" {
+                let pens: [str; 5] = ["black", "red", "blue", "marker", "yellow"]
+                let plabels: [str; 5] = ["Pen", "Red Pen", "Blue Pen", "Marker", "Yellow Highlighter"]
+                for pi in 0..5u64 {
+                    tool_btn(mut v, s.dark_mode, "pen-${pi}", plabels[pi].clone(), s.slide_pen == pens[pi], .SlidePen(pens[pi].clone()))
+                }
+                vsep(mut v, s.dark_mode, "pdvs1")
+                tool_btn(mut v, s.dark_mode, "draw-on", "Draw", s.slide_draw, .SlideDrawToggle)
+                sec_btn(mut v, s.dark_mode, "draw-clear", "Clear All", .SlideInkClear)
+                lbl(mut v, if s.slide_draw { "Drawing mode is on — freehand ink is not persisted to PPTX in this build." } else { "Pick a pen and toggle Draw to sketch on the slide." }, theme_muted(s.dark_mode), 11.0)
+            } else if s.slide_tab == "Record" {
+                prim_btn(mut v, "rec-start", "From Beginning", .SlideShowFromStart)
+                prim_btn(mut v, "rec-cur", "From Current Slide", .PresentToggle)
+                sec_btn(mut v, s.dark_mode, "rec-clear", "Clear Recording", .SlideClearRecording)
+                lbl(mut v, if s.slide_recording.is_empty() { "No recording yet." } else { s.slide_recording.clone() }, theme_muted(s.dark_mode), 11.0)
+            } else if s.slide_tab == "Review" {
+                tool_btn(mut v, s.dark_mode, "rv-notes", "Notes Pane", s.notes_open, .SlideToggleNotes)
+                tool_btn(mut v, s.dark_mode, "rv-hide", "Hide Slide", sl.hidden, .SlideHideToggle)
+                lbl(mut v, "Speaker notes stay with the slide and round-trip through .pptx.", theme_muted(s.dark_mode), 11.0)
+            } else if s.slide_tab == "View" {
+                tool_btn(mut v, s.dark_mode, "vw-normal", "Normal", s.slide_view == "normal", .SlideViewMode("normal"))
+                tool_btn(mut v, s.dark_mode, "vw-sorter", "Slide Sorter", s.slide_view == "sorter", .SlideViewMode("sorter"))
+                tool_btn(mut v, s.dark_mode, "vw-outline", "Outline View", s.slide_view == "outline", .SlideViewMode("outline"))
+                vsep(mut v, s.dark_mode, "vwvs1")
+                tool_btn(mut v, s.dark_mode, "vw-rail", "Thumbnails", s.sidebar_open, .ToggleSidebar)
+                tool_btn(mut v, s.dark_mode, "vw-panel", "Side Panel", s.inspector_open, .ToggleInspector)
+                sec_btn(mut v, s.dark_mode, "vw-100", "100%", .ZoomReset)
+                sec_btn(mut v, s.dark_mode, "vw-fitw", "Fit W", .ZoomFitWidth(v.vp().w.to_u64()))
+                sec_btn(mut v, s.dark_mode, "vw-fitp", "Fit Page", .ZoomFitPage(v.vp().w.to_u64(), v.vp().h.to_u64()))
+            } else if s.slide_tab == "Design" {
+                for i in 0..8u64 {
+                    tool_btn(mut v, s.dark_mode, "sd-th-${i}", "Theme ${i + 1}", false, .SlideThemePreset(i))
+                }
+                vsep(mut v, s.dark_mode, "sdvs1")
+                tool_btn(mut v, s.dark_mode, "sd-169", "16:9 Widescreen", s.slides.size == "16:9", .SlideSetSize("16:9"))
+                tool_btn(mut v, s.dark_mode, "sd-43", "4:3 Standard", s.slides.size == "4:3", .SlideSetSize("4:3"))
+            } else if s.slide_tab == "Slide Show" {
+                prim_btn(mut v, "s-play-start", "▶ From Start", .SlideShowFromStart)
+                prim_btn(mut v, "s-play-cur", "▶ From Current Slide", .PresentToggle)
+                tool_btn(mut v, s.dark_mode, "s-hide2", "Hide Slide", sl.hidden, .SlideHideToggle)
+                lbl(mut v, "Arrow keys navigate, Esc leaves the show.", theme_muted(s.dark_mode), 11.0)
+            } else if s.slide_tab == "Insert" {
+                tool_btn(mut v, s.dark_mode, "si-tc", "Title+Body", false, .SlideInsertLayout("title_content"))
+                tool_btn(mut v, s.dark_mode, "si-t", "Title Slide", false, .SlideInsertLayout("title"))
+                tool_btn(mut v, s.dark_mode, "si-2c", "Two Col", false, .SlideInsertLayout("two_col"))
+                tool_btn(mut v, s.dark_mode, "si-sec", "Section", false, .SlideInsertLayout("section"))
+                tool_btn(mut v, s.dark_mode, "si-q", "Quote", false, .SlideInsertLayout("quote"))
+                tool_btn(mut v, s.dark_mode, "si-bl", "Blank", false, .SlideInsertLayout("blank"))
+                vsep(mut v, s.dark_mode, "sivs1")
+                sec_btn(mut v, s.dark_mode, "si-textbox", "Text Box", .ShapeAddText)
+                sec_btn(mut v, s.dark_mode, "si-picture", "Pictures", .ShapeAddPicture)
+                sec_btn(mut v, s.dark_mode, "si-table", "Table", .ShapeAddTable)
+            } else {
+            lbl_b(mut v, "+ Insert:", theme_muted(s.dark_mode), 11.5)
+            tool_btn(mut v, s.dark_mode, "s-new-tc", "Title+Body", false, .SlideInsertLayout("title_content"))
+            tool_btn(mut v, s.dark_mode, "s-new-t", "Title Slide", false, .SlideInsertLayout("title"))
+            tool_btn(mut v, s.dark_mode, "s-new-2c", "Two Col", false, .SlideInsertLayout("two_col"))
+            tool_btn(mut v, s.dark_mode, "s-new-sec", "Section", false, .SlideInsertLayout("section"))
+            tool_btn(mut v, s.dark_mode, "s-new-q", "Quote", false, .SlideInsertLayout("quote"))
+            tool_btn(mut v, s.dark_mode, "s-new-bl", "Blank", false, .SlideInsertLayout("blank"))
+            vsep(mut v, s.dark_mode, "sv1")
+            tool_btn(mut v, s.dark_mode, "s-dup", "Duplicate", false, .SlideDuplicate)
+            sec_btn(mut v, s.dark_mode, "s-prev-m", "◀ Move", .SlideMove(true))
+            sec_btn(mut v, s.dark_mode, "s-next-m", "Move ▶", .SlideMove(false))
+            sec_btn(mut v, s.dark_mode, "s-del", "Delete", .SlideDelete)
+            sec_btn(mut v, s.dark_mode, "s-add-end", "Add at End", .SlideAddEnd)
+            vsep(mut v, s.dark_mode, "sv2")
+            prim_btn(mut v, "s-present", "▶ Present", .PresentToggle)
+            prim_btn(mut v, "s-export", "Export PPTX", .ExportPrimary)
             }
-            vsep(mut v, s.dark_mode, "trvs1")
-            sec_btn(mut v, s.dark_mode, "tr-d-", "Dur −", .SlideTransDurStep(-1))
-            lbl(mut v, "${format_decimal(sl.trans_dur, 2, false)}s", theme_muted(s.dark_mode), 11.0)
-            sec_btn(mut v, s.dark_mode, "tr-d+", "Dur +", .SlideTransDurStep(1))
-            vsep(mut v, s.dark_mode, "trvs2")
-            tool_btn(mut v, s.dark_mode, "tr-click", "On Click", sl.trans_advance == "click", .SlideTransAdvance("click"))
-            tool_btn(mut v, s.dark_mode, "tr-after", "After", sl.trans_advance == "after", .SlideTransAdvance("after"))
-            sec_btn(mut v, s.dark_mode, "tr-a-", "−", .SlideTransAfterStep(-1))
-            lbl(mut v, "${format_decimal(sl.trans_after, 1, false)}s", theme_muted(s.dark_mode), 11.0)
-            sec_btn(mut v, s.dark_mode, "tr-a+", "+", .SlideTransAfterStep(1))
-            prim_btn(mut v, "tr-all", "Apply To All", .SlideTransApplyAll)
-        } else if s.slide_tab == "Animations" {
-            let anames: [str; 9] = ["none", "appear", "fade", "flyIn", "floatIn", "growShrink", "blinds", "checkerboard", "disappear"]
-            let alabels: [str; 9] = ["None", "Appear", "Fade", "Fly In", "Float In", "Grow/Shrink", "Blinds", "Checkerboard", "Disappear"]
-            let cur_a = slide_anim_active(sl)
-            for ai in 0..9u64 {
-                tool_btn(mut v, s.dark_mode, "an-${ai}", alabels[ai].clone(), cur_a == anames[ai], .SlideAnim(anames[ai].clone()))
-            }
-            vsep(mut v, s.dark_mode, "anvs1")
-            tool_btn(mut v, s.dark_mode, "an-click", "On Click", sl.anim_start == "on_click", .SlideAnimStart("on_click"))
-            tool_btn(mut v, s.dark_mode, "an-with", "With Previous", sl.anim_start == "with_previous", .SlideAnimStart("with_previous"))
-            tool_btn(mut v, s.dark_mode, "an-after", "After Previous", sl.anim_start == "after_previous", .SlideAnimStart("after_previous"))
-            vsep(mut v, s.dark_mode, "anvs2")
-            sec_btn(mut v, s.dark_mode, "an-d-", "Dur −", .SlideAnimDurStep(-1))
-            lbl(mut v, "${format_decimal(sl.anim_dur, 2, false)}s", theme_muted(s.dark_mode), 11.0)
-            sec_btn(mut v, s.dark_mode, "an-d+", "Dur +", .SlideAnimDurStep(1))
-            sec_btn(mut v, s.dark_mode, "an-l-", "Delay −", .SlideAnimDelayStep(-1))
-            lbl(mut v, "${format_decimal(sl.anim_delay, 2, false)}s", theme_muted(s.dark_mode), 11.0)
-            sec_btn(mut v, s.dark_mode, "an-l+", "Delay +", .SlideAnimDelayStep(1))
-            prim_btn(mut v, "an-all", "Apply To All", .SlideAnimApplyAll)
-            lbl(mut v, if s.shape_sel.len() > 0 { "Target: ${s.shape_sel.len()} selected shape(s)" } else { "Target: slide title" }, theme_muted(s.dark_mode), 11.0)
-        } else if s.slide_tab == "Draw" {
-            let pens: [str; 5] = ["black", "red", "blue", "marker", "yellow"]
-            let plabels: [str; 5] = ["Pen", "Red Pen", "Blue Pen", "Marker", "Yellow Highlighter"]
-            for pi in 0..5u64 {
-                tool_btn(mut v, s.dark_mode, "pen-${pi}", plabels[pi].clone(), s.slide_pen == pens[pi], .SlidePen(pens[pi].clone()))
-            }
-            vsep(mut v, s.dark_mode, "pdvs1")
-            tool_btn(mut v, s.dark_mode, "draw-on", "Draw", s.slide_draw, .SlideDrawToggle)
-            sec_btn(mut v, s.dark_mode, "draw-clear", "Clear All", .SlideInkClear)
-            lbl(mut v, if s.slide_draw { "Drawing mode is on — freehand ink is not persisted to PPTX in this build." } else { "Pick a pen and toggle Draw to sketch on the slide." }, theme_muted(s.dark_mode), 11.0)
-        } else if s.slide_tab == "Record" {
-            prim_btn(mut v, "rec-start", "From Beginning", .SlideShowFromStart)
-            prim_btn(mut v, "rec-cur", "From Current Slide", .PresentToggle)
-            sec_btn(mut v, s.dark_mode, "rec-clear", "Clear Recording", .SlideClearRecording)
-            lbl(mut v, if s.slide_recording.is_empty() { "No recording yet." } else { s.slide_recording.clone() }, theme_muted(s.dark_mode), 11.0)
-        } else if s.slide_tab == "Review" {
-            tool_btn(mut v, s.dark_mode, "rv-notes", "Notes Pane", s.notes_open, .SlideToggleNotes)
-            tool_btn(mut v, s.dark_mode, "rv-hide", "Hide Slide", sl.hidden, .SlideHideToggle)
-            lbl(mut v, "Speaker notes stay with the slide and round-trip through .pptx.", theme_muted(s.dark_mode), 11.0)
-        } else if s.slide_tab == "View" {
-            tool_btn(mut v, s.dark_mode, "vw-normal", "Normal", s.slide_view == "normal", .SlideViewMode("normal"))
-            tool_btn(mut v, s.dark_mode, "vw-sorter", "Slide Sorter", s.slide_view == "sorter", .SlideViewMode("sorter"))
-            tool_btn(mut v, s.dark_mode, "vw-outline", "Outline View", s.slide_view == "outline", .SlideViewMode("outline"))
-            vsep(mut v, s.dark_mode, "vwvs1")
-            tool_btn(mut v, s.dark_mode, "vw-rail", "Thumbnails", s.sidebar_open, .ToggleSidebar)
-            sec_btn(mut v, s.dark_mode, "vw-100", "100%", .ZoomReset)
-            sec_btn(mut v, s.dark_mode, "vw-fitw", "Fit W", .ZoomFitWidth(v.vp().w.to_u64()))
-            sec_btn(mut v, s.dark_mode, "vw-fitp", "Fit Page", .ZoomFitPage(v.vp().w.to_u64(), v.vp().h.to_u64()))
-        } else if s.slide_tab == "Design" {
-            for i in 0..8u64 {
-                tool_btn(mut v, s.dark_mode, "sd-th-${i}", "Theme ${i + 1}", false, .SlideThemePreset(i))
-            }
-            vsep(mut v, s.dark_mode, "sdvs1")
-            tool_btn(mut v, s.dark_mode, "sd-169", "16:9 Widescreen", s.slides.size == "16:9", .SlideSetSize("16:9"))
-            tool_btn(mut v, s.dark_mode, "sd-43", "4:3 Standard", s.slides.size == "4:3", .SlideSetSize("4:3"))
-        } else if s.slide_tab == "Slide Show" {
-            prim_btn(mut v, "s-play-start", "▶ From Start", .SlideShowFromStart)
-            prim_btn(mut v, "s-play-cur", "▶ From Current Slide", .PresentToggle)
-            tool_btn(mut v, s.dark_mode, "s-hide2", "Hide Slide", sl.hidden, .SlideHideToggle)
-            lbl(mut v, "Arrow keys navigate, Esc leaves the show.", theme_muted(s.dark_mode), 11.0)
-        } else if s.slide_tab == "Insert" {
-            tool_btn(mut v, s.dark_mode, "si-tc", "Title+Body", false, .SlideInsertLayout("title_content"))
-            tool_btn(mut v, s.dark_mode, "si-t", "Title Slide", false, .SlideInsertLayout("title"))
-            tool_btn(mut v, s.dark_mode, "si-2c", "Two Col", false, .SlideInsertLayout("two_col"))
-            tool_btn(mut v, s.dark_mode, "si-sec", "Section", false, .SlideInsertLayout("section"))
-            tool_btn(mut v, s.dark_mode, "si-q", "Quote", false, .SlideInsertLayout("quote"))
-            tool_btn(mut v, s.dark_mode, "si-bl", "Blank", false, .SlideInsertLayout("blank"))
-            vsep(mut v, s.dark_mode, "sivs1")
-            sec_btn(mut v, s.dark_mode, "si-textbox", "Text Box", .ShapeAddText)
-            sec_btn(mut v, s.dark_mode, "si-picture", "Pictures", .ShapeAddPicture)
-            sec_btn(mut v, s.dark_mode, "si-table", "Table", .ShapeAddTable)
-        } else {
-        lbl_b(mut v, "+ Insert:", theme_muted(s.dark_mode), 11.5)
-        tool_btn(mut v, s.dark_mode, "s-new-tc", "Title+Body", false, .SlideInsertLayout("title_content"))
-        tool_btn(mut v, s.dark_mode, "s-new-t", "Title Slide", false, .SlideInsertLayout("title"))
-        tool_btn(mut v, s.dark_mode, "s-new-2c", "Two Col", false, .SlideInsertLayout("two_col"))
-        tool_btn(mut v, s.dark_mode, "s-new-sec", "Section", false, .SlideInsertLayout("section"))
-        tool_btn(mut v, s.dark_mode, "s-new-q", "Quote", false, .SlideInsertLayout("quote"))
-        tool_btn(mut v, s.dark_mode, "s-new-bl", "Blank", false, .SlideInsertLayout("blank"))
-        vsep(mut v, s.dark_mode, "sv1")
-        tool_btn(mut v, s.dark_mode, "s-dup", "Duplicate", false, .SlideDuplicate)
-        sec_btn(mut v, s.dark_mode, "s-prev-m", "◀ Move", .SlideMove(true))
-        sec_btn(mut v, s.dark_mode, "s-next-m", "Move ▶", .SlideMove(false))
-        sec_btn(mut v, s.dark_mode, "s-del", "Delete", .SlideDelete)
-        sec_btn(mut v, s.dark_mode, "s-add-end", "Add at End", .SlideAddEnd)
-        vsep(mut v, s.dark_mode, "sv2")
-        prim_btn(mut v, "s-present", "▶ Present", .PresentToggle)
-        prim_btn(mut v, "s-export", "Export PPTX", .ExportPrimary)
         }
     }
     let body_bg = v.style(st_box(theme_bg(s.dark_mode), 0.0, 0.0, 0.0))
@@ -447,7 +454,7 @@ pub fn draw_slides(s: State, mut v: ui.View<Msg>) {
         }
 
         let insp = v.style(st_box(theme_panel(s.dark_mode), 12.0, 12.0, 0.0))
-        v.col("s-insp", ui.Box { w: .Fixed(224.0), h: .Fill, gap: 8.0, style: insp }) { mut v =>
+        if s.inspector_open { v.scroll("s-insp", ui.Box { w: .Fixed(224.0), h: .Fill, gap: 8.0, style: insp }) { mut v =>
             lbl_b(mut v, "DESIGN & THEME", theme_text(s.dark_mode), 11.5)
             let tnames: [str; 8] = ["Office", "Indigo", "Forest", "Graphite", "Ember", "Cream", "Rose", "Midnight"]
             for pi in 0..8u64 {
@@ -528,7 +535,6 @@ pub fn draw_slides(s: State, mut v: ui.View<Msg>) {
                 lbl(mut v, "Select a shape to target animations and arrange it.", theme_muted(s.dark_mode), 10.5)
             }
             v.space()
-            lbl(mut v, "Click text on the slide to edit directly. Press Present for full-screen playback with arrow keys.", theme_muted(s.dark_mode), 11.0)
-        }
+        } }
     }
 }

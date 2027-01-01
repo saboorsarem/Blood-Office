@@ -18,24 +18,20 @@ fn draw_status_bar(mut v: ui.View<Msg>, s: State, page: u64, pages: u64) {
         lbl(mut v, active_file_label(s), theme_muted(s.dark_mode), 11.0)
         if s.active == TAB_WRITER {
             vsep(mut v, s.dark_mode, "sb-sep-w")
-            let tc_lbl = if s.track_changes { "On" } else { "Off" }
-            lbl(mut v, "Page ${page} of ${pages}  •  ${word_count(s.writer)} words  •  ${char_count(s.writer)} chars  •  Track changes: ${tc_lbl}", theme_muted(s.dark_mode), 11.0)
+            let tc = if s.track_changes { "  •  Tracking changes" } else { "" }
+            lbl(mut v, "Page ${page} of ${pages}  •  ${word_count(s.writer)} words${tc}", theme_muted(s.dark_mode), 11.0)
         }
         if s.active == TAB_CALC {
             vsep(mut v, s.dark_mode, "sb-sep-c")
             let single = selection_is_single(s)
             let (c_sum, c_avg, c_cnt) = if single { sheet_numeric_stats(s.calc, s.calc.active) } else { range_numeric_stats(s.calc, s.calc.active, selection_range(s)) }
             let scope = if single { s.calc.sheets[s.calc.active].name.clone() } else { selection_label(s) }
-            lbl(mut v, "Ready  •  Sum ${format_decimal(c_sum, 2, true)}  •  Avg ${format_decimal(c_avg, 2, true)}  •  Count ${c_cnt}  •  ${scope}", theme_muted(s.dark_mode), 11.0)
+            lbl(mut v, "Sum ${format_decimal(c_sum, 2, true)}  •  Avg ${format_decimal(c_avg, 2, true)}  •  Count ${c_cnt}  •  ${scope}", theme_muted(s.dark_mode), 11.0)
         }
         vsep(mut v, s.dark_mode, "sb-sep-z")
         sec_btn(mut v, s.dark_mode, "sb-zout", "−", .ZoomOut)
         lbl(mut v, "${s.zoom}%", theme_muted(s.dark_mode), 11.0)
         sec_btn(mut v, s.dark_mode, "sb-zin", "+", .ZoomIn)
-        sec_btn(mut v, s.dark_mode, "sb-zfitw", "Fit W", .ZoomFitWidth(v.vp().w.to_u64()))
-        sec_btn(mut v, s.dark_mode, "sb-zfitp", "Fit P", .ZoomFitPage(v.vp().w.to_u64(), v.vp().h.to_u64()))
-        vsep(mut v, s.dark_mode, "sb-sep")
-        lbl(mut v, "v${app_version()}", theme_muted(s.dark_mode), 11.0)
     }
 }
 

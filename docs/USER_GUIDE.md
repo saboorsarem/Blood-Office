@@ -23,17 +23,18 @@ On Windows, download `blood-office-windows-x86_64.zip` from the [latest release]
 
 ```text
 +-----------------------------------------------------------------------+
-| [logo] BLOOD OFFICE | Writer | Calc | Slides | file | ↶ ↷ New Open     |
-|                                        Save Save As Export About      |
+| [logo] Writer | Calc | Slides | document      ↶ ↷ Light ⓘ  maximize ✕ |
 +-----------------------------------------------------------------------+
-| Ribbon: formatting and commands for the active studio                 |
+| Toolbar: Open, Save, everyday actions                   Panel  More   |
 +-----------------------------------------------------------------------+
 | Studio workspace (Writer page / Calc grid / Slides rail + canvas)     |
 +-----------------------------------------------------------------------+
-| ● status message            Blood 0.0.30 • Native GPU UI ...  v0.3.0  |
+| ● status message   file   page or selection totals   − zoom +         |
 +-----------------------------------------------------------------------+
 ```
 
+- **The toolbar** holds the everyday actions of the active studio. **More** opens the tabbed menus (File, Home, Insert, …) with every other command; **Less** closes them again.
+- **Panel** (Writer and Slides) opens the side panel. It is closed at start.
 - **Writer**, **Calc**, and **Slides** are always open at the same time. Switching tabs never discards unsaved work in the other studios.
 - **↶ Undo / ↷ Redo** in the top chrome undo or redo the last change in the active studio.
 - **New** opens a dialog to start a blank document or load a rich starter template for the active studio.
@@ -55,25 +56,25 @@ Writer is a focused word processor built around paragraph styles and a live A4 p
 - `Ctrl+C`, `Ctrl+X` and `Ctrl+V` keep the format inside Writer and use plain text with other programs.
 - `Tab` and `Shift+Tab` indent a list or a selection.
 - The page shows the real size, margins, orientation, columns, header, footer and watermark, and the text flows over as many pages as it needs. Line breaks can differ a little from Word, because fonts differ between systems.
-- Use the **DOCUMENT OUTLINE** rail on the left to jump between headings and paragraphs.
-- The inspector on the right shows the selected paragraph's position and structure controls:
+- Open **More → View → Outline** to show the **DOCUMENT OUTLINE** rail and jump between headings and paragraphs.
+- The side panel (**Panel**) has the structure controls:
   - **↑ Up / ↓ Down** reorder the selected paragraph.
   - **+ Below** inserts a new paragraph after the selection.
   - **Delete** removes the selected paragraph.
 
 ### Formatting
 
-- **Styles:** Normal, Title, Subtitle, H1 (Heading 1), H2 (Heading 2), H3 (Heading 3), Quote, Code. Ribbon buttons highlight to reflect the selected paragraph's current style, emphasis, list type, and alignment.
+- **Styles:** Normal, Title, Subtitle, H1 (Heading 1), H2 (Heading 2), H3 (Heading 3), Quote, Code. Toolbar buttons highlight to reflect the selected paragraph's current style, emphasis, list type, and alignment.
 - Bold, color, size, font and the like apply to the selection. With no selection they apply to the word under the cursor, or to what is typed next. Styles, lists, alignment and indents apply to whole paragraphs.
 - **Emphasis:** `B` bold (`Ctrl+B`), `I` italic (`Ctrl+I`), `U` underline (`Ctrl+U`).
 - **Size:** `A-` and `A+` step the font size down or up.
-- **Color:** five ribbon swatches plus six inspector swatches apply text colors; color chips show hover and picked borders, and the inspector swatches display their real colors.
+- **Color:** five swatches in **More → Home** and six in the side panel apply text colors.
 - **Lists:** `• List` and `1. List` toggle bulleted and numbered paragraphs. Numbering continues automatically across consecutive list paragraphs.
 - **Alignment:** Left, Center, Right, Justify.
 
 ### Find and replace
 
-Enter a search term under **Find & Replace** in the inspector. A live counter shows how many paragraphs match the current query.
+Enter a search term under **Find & Replace** in the side panel. A live counter shows how many paragraphs match the current query.
 
 - **Find Next** selects the next match after the cursor, wrapping around to the first match, and reports the match position in the status bar.
 - **Replace** replaces the next match from the current selection and reports how many paragraphs still match.
@@ -81,7 +82,7 @@ Enter a search term under **Find & Replace** in the inspector. A live counter sh
 
 ### Statistics
 
-The inspector reports live word count, character count, paragraph count, and an estimated page count (based on 28 paragraphs per page).
+The status bar shows the page and word count. The side panel also shows the character and paragraph counts.
 
 ### Saving and exporting
 
@@ -115,7 +116,7 @@ Calc is a multi-sheet spreadsheet with a formula bar, formatted cells, and a pur
 - Long text runs over the empty cells to its right. A number that does not fit shows `###`.
 - `Ctrl` with an arrow key goes to the edge of the data. `Home` goes to column A, and `Ctrl+Home` to A1.
 - **PageUp / PageDown** jump the selection by pages.
-- The grid fills the window. The mouse wheel scrolls it, sideways with `Shift`, and **Rows ↑ / Rows ↓** and **Cols ◀ / Cols ▶** do the same. **Freeze Panes** keeps the rows above the selected cell in sight, up to 12. Long cell text is truncated at 28 characters in the grid; the full value is always visible in the formula bar.
+- The grid fills the window. The mouse wheel scrolls it, sideways with `Shift`, and the arrow keys scroll it as the selection moves. **Freeze Panes** keeps the rows above the selected cell in sight, up to 12. Long cell text is truncated at 28 characters in the grid; the full value is always visible in the formula bar.
 
 ### Formatting
 
@@ -212,7 +213,7 @@ Slides is a widescreen presentation editor with a thumbnail rail, inline canvas 
 - The 16:9 canvas shows the slide as it will present. Edit the title, subtitle, body bullets, right-column text, or quote directly on the canvas. Two-column slides are edited as two side-by-side columns.
 - Pictures and tables are moved by dragging and resized by the lower right corner; a picture keeps its proportions unless `Shift` is held. The arrows nudge the selected one, `Delete` removes it and `Escape` deselects it.
 - For bullet layouts, **+ Add Bullet** appends a bullet line to the body placeholder, and each bullet row has a delete button.
-- The inspector's **Speaker Notes** field stores presenter notes for the selected slide.
+- The **Speaker Notes** field under the slide stores presenter notes for the selected slide.
 - **Design & Theme** applies one of five presets to the current slide: Paper Crimson, Ocean Blue, Forest Green, Dark Slate, Solid Crimson.
 - **Current Slide Layout** switches the selected slide between the six layouts: Title + Content, Title Slide, Two Column, Section, Quote, Blank.
 
