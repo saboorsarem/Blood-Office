@@ -14,6 +14,7 @@
 [![רישיון: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![אתר הפרויקט](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **חבילת תוכנה משרדית נייטיבית לשולחן העבודה — Writer, Calc ו-Slides — הכתובה בשפת התכנות [Blood](https://github.com/anomalyco/blood).**
 

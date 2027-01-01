@@ -4,6 +4,8 @@ Written on 1 January 2027 from `main` at commit `d01c180`, plus the simpler inte
 
 **Status of the simpler interface:** released in **0.17.0** (2 January 2027).
 
+**Featured on blood.so:** Blood Office is listed in the [blood.so](https://blood.so/) Featured section — *“Write a report, crunch numbers and build a slide deck in one desktop app.”*
+
 ## 1. The project in short
 
 Blood Office is a desktop office suite written in the Blood programming language, with three studios:

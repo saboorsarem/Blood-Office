@@ -14,6 +14,7 @@
 [![لایسنس: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![سایت پروژه](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **بسته‌ی نرم‌افزار اداری اصیل برای دسکتاپ — Writer، Calc و Slides — نوشته‌شده به زبان برنامه‌نویسی [Blood](https://github.com/anomalyco/blood).**
 

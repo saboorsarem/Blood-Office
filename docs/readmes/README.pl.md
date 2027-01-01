@@ -14,6 +14,7 @@
 [![Licencja: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Strona projektu](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **Natywny pakiet biurowy na pulpit — Writer, Calc i Slides — napisany w języku programowania [Blood](https://github.com/anomalyco/blood).**
 

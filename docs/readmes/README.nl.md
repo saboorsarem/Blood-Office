@@ -14,6 +14,7 @@
 [![Licentie: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Projectsite](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **Een native office-suite voor de desktop — Writer, Calc en Slides — geschreven in de programmeertaal [Blood](https://github.com/anomalyco/blood).**
 

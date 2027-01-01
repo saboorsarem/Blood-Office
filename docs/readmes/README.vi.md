@@ -14,6 +14,7 @@
 [![Giấy phép: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Trang dự án](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **Một bộ ứng dụng văn phòng desktop native — Writer, Calc, và Slides — được viết bằng ngôn ngữ lập trình [Blood](https://github.com/anomalyco/blood).**
 

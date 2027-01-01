@@ -14,6 +14,7 @@
 [![License: MIT](docs/assets/badges/license.svg)](LICENSE)
 [![Blood 0.0.30](docs/assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](docs/assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](docs/assets/badges/bloodso.svg)](https://blood.so/)
 
 **A native desktop office suite — Writer, Calc, and Slides — written in the [Blood](https://github.com/anomalyco/blood) programming language.**
 
@@ -24,6 +25,8 @@
 <a href="https://x.com/saborsarem"><img src="docs/assets/badges/x-follow.svg" alt="Follow me on X"></a>
 
 </div>
+
+> **Featured on [blood.so](https://blood.so/)** — Blood Office is listed in the Featured section of the Blood ecosystem directory: *“Write a report, crunch numbers and build a slide deck in one desktop app.”*
 
 Blood Office runs three full document studios inside one GPU-accelerated window on Blood's own `ui` / `ui.app` / `ui.desktop` packages (Win32 + Direct3D 12 + DirectWrite on Windows, Vulkan on Linux, Metal on macOS). Document models, the spreadsheet formula engine, OpenXML codecs, CSV/Markdown support, and the PDF 1.4 writer are pure Blood source files — no Electron, no browser engine, no C# or Python runtime in the app.
 
@@ -94,15 +97,16 @@ Rendered by Blood Office's native Direct3D 12 + DirectWrite pipeline (1440×900 
 - All three documents stay open at once; switching Writer / Calc / Slides never discards work.
 - Undo / Redo buttons in the top chrome, separate undo/redo history per studio, native Win32 Open/Save dialogs via `ui.desktop`, shortcuts (`Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+O`, `Ctrl+N`, `Ctrl+Z`, `Ctrl+Y`, `Esc`), status bar, modal dialogs, starter templates, and batch CLI conversion.
 - Native application icon (the transparent rounded-square Blood Office logo) embedded as a Windows icon resource and applied to the window, taskbar, and Alt+Tab switcher at runtime.
-- A one-row toolbar for everyday actions; **More** opens the menus below.
-- Tabbed ribbon per studio (Writer: File / Home / Insert / Draw / Design / Layout / References / Mailings / Review / View; Calc: Home / Insert / Page Layout / Formulas / Data / Review / View; Slides: File / Home / Insert / Draw / Design / Transitions / Animations / Slide Show / Record / Review / View), working zoom (Ctrl+= / Ctrl+- / Ctrl+0, status-bar − / +, and fit-width / fit-page buttons under View, 25–400% stored per Writer document tab), multi-document tabs, a merged single-row top bar with window controls, Styles gallery cards with a Styles Pane toggle, a side panel that opens on request, and a compact dark palette with a blue accent.
+- **Simple shell (v0.17.0):** each studio opens with **one toolbar row** of everyday actions and no ribbon — Writer: Open, Save, Normal / Heading 1 / Heading 2, B / I / U, bullet and numbered lists, alignment, **Panel**, **More**; Calc: Open, Save, B, $, %, alignment, Σ Sum, A→Z, **More**; Slides: Open, Save, + Slide, Duplicate, Delete, Text Box, Picture, ▶ Present, **Panel**, **More**.
+- **More** opens the full tabbed menus — Writer: File / Home / Insert / Draw / Design / Layout / References / Mailings / Review / View; Calc: Home / Insert / Page Layout / Formulas / Data / Review / View; Slides: File / Home / Insert / Draw / Design / Transitions / Animations / Slide Show / Record / Review / View — and **Less** closes them again.
+- **Panel** opens the side panel on request; the Writer outline (under **More → View → Outline**) and the side panels start closed. Working zoom (Ctrl+= / Ctrl+- / Ctrl+0, status-bar − / +, and fit-width / fit-page under **More → View**, 25–400% stored per Writer document tab), multi-document tabs, a merged single-row top bar with window controls, and a compact dark palette with a blue accent.
 - **Slides effects:** 14 transition presets with duration and on-click/after timing, 9 animation presets with start mode, duration and delay, Apply To All, eight design themes, 16:9 / 4:3 size, slide sorter and outline views; transitions and animations round-trip through `.pptx`.
 - **Slides shape kinds:** pictures (embedded media parts + relationships), tables (DrawingML `a:tbl`) and group containers (`p:grpSp`) alongside text, title, subtitle, body and rect shapes; group/ungroup, group-aware move/resize/rotate/delete, and Insert -> Pictures / Table actions.
 - **Slides canvas painting (v0.10.0):** picture shapes decode PNG/JPEG/GIF/WebP/BMP/QOI/PPM bytes to RGBA with the pure-Blood `image` package and paint on the canvas and in Present mode at full resolution, where they are placed; drag to move them and drag the corner to resize; table shapes paint as a bordered grid with a bold header row; the inspector edits table cells and scales groups (-/+).
 - **Slides nested groups (v0.11.0):** groups form a tree, so a group of groups nests in the model and in `.pptx` (`p:grpSp` inside `p:grpSp`); Group +/- and group drag transform the whole subtree, and the inspector prints the group path.
 - **Slides shape model:** every slide owns a shape list (stable ids, kind, geometry, rotation, text, fill) instantiated from the layout on 16:9 and 4:3; shapes can be selected, moved, resized, rotated, duplicated, deleted, arranged (front/back/forward/backward), aligned (6 anchors) and distributed, and animations bind to the selected shape id and round-trip through `<p:timing>` (`spTgt spid`).
 - **Calc data tools:** Remove Duplicates keeps the first row of each duplicate set, Text to Columns splits a column on a delimiter, and Pivot Summary groups rows by the current column and aggregates the next one (Sum / Count / Average) into a new sheet.
-- **Calc Data ribbon (v0.10.0):** Subtotals insert a bold label + SUM row after each group, Consolidate merges the other sheets by label, Flash Fill learns a transform from the column to the left, Group/Ungroup rows write Excel outline levels, What-If opens a Goal Seek dialog with a +/-20% preview, and Validate Numbers adds a whole-number rule that blocks bad entries. Data validation rules and row outlines round-trip through `.xlsx`.
+- **Calc Data tools (v0.10.0):** Subtotals insert a bold label + SUM row after each group, Consolidate merges the other sheets by label, Flash Fill learns a transform from the column to the left, Group/Ungroup rows write Excel outline levels, What-If opens a Goal Seek dialog with a +/-20% preview, and Validate Numbers adds a whole-number rule that blocks bad entries. Data validation rules and row outlines round-trip through `.xlsx`.
 - **Calc power tools:** editable Name Box, formula bar cancel/enter controls, sheet Sum / Average / Count in the status bar, gridlines / formula bar / headings toggles, Freeze Panes, and 25+ Excel-compatible functions (SUMIF, COUNTIF, VLOOKUP, INDEX, MATCH, CHOOSE, MEDIAN, PRODUCT, ROUNDUP, CEILING, REPT, PROPER, REPLACE, NA …).
 - **Writer tools:** page-color themes, watermark, table of contents from headings, footnotes and citations on the document model (real `word/footnotes.xml` and CITATION fields in DOCX, plus a footnote/references block in PDF export), and pen presets for the Draw tab.
 - **Writer layout (v0.10.0):** 1/2/3 columns, page borders, line numbers and hyphenation toggles that round-trip through DOCX (`w:cols`, `w:pgBorders`, `w:lnNumType`, `w:background`), and a VML watermark in the exported header.
@@ -251,7 +255,7 @@ Native file dialogs and links go through `ui.desktop` on Windows and macOS, and 
 ## Testing and verification
 
 ```sh
-blood test --engine vm --all-reaching     # 46 unit, roundtrip, formula, codec, and state tests
+blood test --engine vm --all-reaching     # 196 unit, roundtrip, formula, codec, and state tests
 blood lint src/                           # static lint (exit 0, no warnings)
 python scripts/validate_samples.py <dir>  # independent parser validation of generated files
 ```
@@ -259,7 +263,7 @@ python scripts/validate_samples.py <dir>  # independent parser validation of gen
 What is verified on every push and pull request ([`.github/workflows/windows.yml`](.github/workflows/windows.yml)):
 
 1. **Static analysis:** `blood pkg lock`, `blood check`, and `blood lint src/`.
-2. **Blood VM test suite (46 tests):** document models, Markdown/CSV/JSON roundtrips, undo/redo and pure GUI state transitions, cross-sheet formulas and conditional/lookup functions, formula precedence/functions/cycles/error handling, JSON ops, and `.docx`/`.xlsx`/`.pptx` encode→decode roundtrips. Exported PDF bytes are parsed by Blood's independent `pdf` package.
+2. **Blood VM test suite (196 tests):** document models, Markdown/CSV/JSON roundtrips, undo/redo and pure GUI state transitions, cross-sheet formulas and conditional/lookup functions, formula precedence/functions/cycles/error handling, JSON ops, and `.docx`/`.xlsx`/`.pptx` encode→decode roundtrips. Exported PDF bytes are parsed by Blood's independent `pdf` package.
 3. **Native Windows build:** compiled on `windows-latest` through Blood's real `ui` stack, checked for an embedded icon resource, and exercised by the CLI smoke test (`--version`, `--help`, `--write-samples`, conversions, and error exit codes).
 4. **Independent interoperability checks:** `scripts/validate_samples.py` opens the generated and converted `.docx`, `.xlsx`, `.pptx`, `.pdf`, `.csv`, `.md`, and native JSON files with `python-docx`, `openpyxl`, `python-pptx`, and `pypdf`, asserting styles, numbering, formulas, cached values, number formats, slide geometry, and extracted text.
 5. **Visual and window checks:** offscreen `--headless-render` captures (the screenshots above) and a Win32 lifecycle test covering window creation, `PrintWindow` capture, and clean `WM_CLOSE` exit.
@@ -289,14 +293,14 @@ src/
   nativejson.blood     .bdoc / .bsheet / .bslides JSON codecs
   app_state.blood      State, Msg, undo/redo stacks, pure update transitions
   app_files.blood      File dialogs (ui.desktop) and filesystem open/save
-  gui_theme.blood      Design tokens, styles, ribbon helpers
+  gui_theme.blood      Design tokens, styles, tabbed-menu helpers
   gui_simple.blood     One-row toolbar shown while the menus are closed
-  gui_writer.blood     Writer ribbon, outline rail, A4 canvas, inspector
+  gui_writer.blood     Writer tabbed menus, outline rail, A4 canvas, inspector
   gui_page.blood       Writer page: drawing and input
   writer_layout.blood  Lines and pages
   writer_edit.blood    Cursor, selection and edits
-  gui_calc.blood       Calc ribbon, formula bar, grid, sheet tabs
-  gui_slides.blood     Slides ribbon, thumbnails, 16:9 canvas, inspector, Present mode
+  gui_calc.blood       Calc tabbed menus, formula bar, grid, sheet tabs
+  gui_slides.blood     Slides tabbed menus, thumbnails, 16:9 canvas, inspector, Present mode
   gui.blood            App shell, modals, status bar, shortcuts, update loop
   linux_portal.blood   LinuxPortal service: file dialogs and links over xdg-desktop-portal
   win_icon.blood       WindowIcon service: applies the exe icon to the native window at startup
@@ -351,8 +355,8 @@ Legacy binary formats (`.doc`, `.xls`, `.ppt`) and encrypted archives are not su
 Blood Office is a substantial native application, not a feature-complete Microsoft Office clone. Intentional boundaries of the current models and codecs:
 
 - **Writer:** tables store one bold/alignment flag per cell. Floating images, headers/footers, footnotes, tracked changes, and embedded fonts are not round-tripped; inline runs from external `.docx` files are flattened on import.
-- **Calc:** formulas evaluate per cell on demand with a cycle-depth guard; conditional-format rules persist in the native `.bsheet` format, not yet in `.xlsx` exports. Cross-sheet references, defined names, pivot tables, charts, and macros are not implemented. Column widths are fixed on screen.
-- **Slides:** slides are structured around text placeholders, speaker notes, backgrounds, and accents; free-form shapes, embedded media, and animations are out of scope, and speaker notes are not written into `.pptx`.
+- **Calc:** formulas evaluate per cell on demand with a cycle-depth guard; conditional-format rules persist in the native `.bsheet` format, not yet in `.xlsx` exports. Defined names, Excel PivotTable caches (the native pivot summary exports as a normal sheet), and macros are not implemented. Bar, line, and pie charts round-trip through `.xlsx` and `.bsheet`, and column widths are stored and exported.
+- **Slides:** slides are built from text placeholders, rectangles, pictures, tables, groups, and chart shapes, with speaker notes, themes, transitions, and animations; free-form vector paths, audio/video media, and SmartArt diagrams are not modelled.
 - **Platform:** Blood itself is pre-alpha, and `ui` on Windows is experimental upstream (D3D12 + DirectWrite).
 
 ---
@@ -384,3 +388,5 @@ Blood Office is a member project of [Build on Blood](https://github.com/build-on
 [MIT License](LICENSE).
 
 Built for the [Blood](https://github.com/anomalyco/blood) language ecosystem (Blood is MIT-licensed, `anomalyco/blood`, compiler and packages `v0.0.30`). Uses Blood's official `ui`, `ui.app`, `ui.desktop`, `zip`, and `xml` runtime packages, and the `pdf` package for test verification.
+
+**Featured on [blood.so](https://blood.so/)** — the independent Blood ecosystem directory — with the line *“Write a report, crunch numbers and build a slide deck in one desktop app.”* See the [Blood Office listing](https://blood.so/project/saboorsarem--blood-office/).

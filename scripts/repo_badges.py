@@ -33,6 +33,7 @@ COLORS = {
     "blood": "#D62839",
     "orange": "#fe7d37",
     "stars": "#c9911f",
+    "bloodso": "#dc1019",
 }
 
 
@@ -236,6 +237,7 @@ def main() -> int:
     write_if_changed(out_dir / "license.svg", badge_svg("license", "MIT", COLORS["blue"]))
     write_if_changed(out_dir / "blood.svg", badge_svg("Blood", toolchain_version(), COLORS["blood"]))
     write_if_changed(out_dir / "site.svg", badge_svg("site", "saboorsarem.com", COLORS["site"]))
+    write_if_changed(out_dir / "bloodso.svg", badge_svg("featured on", "blood.so", COLORS["bloodso"]))
     write_if_changed(out_dir / "x-follow.svg", x_follow_svg("FOLLOW ME ON X"))
     write_if_changed(out_dir / "x-follow-us.svg", x_follow_svg("FOLLOW US ON X"))
     return 0

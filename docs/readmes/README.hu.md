@@ -14,6 +14,7 @@
 [![Licenc: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Projektoldal](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **Natív asztali irodai csomag — Writer, Calc és Slides —, amely a [Blood](https://github.com/anomalyco/blood) programozási nyelven készült.**
 

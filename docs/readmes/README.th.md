@@ -14,6 +14,7 @@
 [![License: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Project site](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **ชุดโปรแกรมสำนักงานบนเดสก์ท็อปแบบเนทีฟ — Writer, Calc และ Slides — เขียนด้วยภาษาโปรแกรม [Blood](https://github.com/anomalyco/blood)**
 

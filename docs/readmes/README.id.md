@@ -14,6 +14,7 @@
 [![Lisensi: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Situs proyek](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **Sebuah suite perkantoran desktop native — Writer, Calc, dan Slides — yang ditulis dalam bahasa pemrograman [Blood](https://github.com/anomalyco/blood).**
 

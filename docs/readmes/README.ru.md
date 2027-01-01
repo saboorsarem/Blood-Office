@@ -14,6 +14,7 @@
 [![Лицензия: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Сайт проекта](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **Нативный офисный пакет для рабочего стола — Writer, Calc и Slides — написанный на языке программирования [Blood](https://github.com/anomalyco/blood).**
 

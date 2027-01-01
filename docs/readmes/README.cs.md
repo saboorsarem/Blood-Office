@@ -14,6 +14,7 @@
 [![Licence: MIT](../assets/badges/license.svg)](../../LICENSE)
 [![Blood 0.0.30](../assets/badges/blood.svg)](https://github.com/anomalyco/blood)
 [![Stránka projektu](../assets/badges/site.svg)](https://saboorsarem.com)
+[![Featured on blood.so](../assets/badges/bloodso.svg)](https://blood.so/)
 
 **Nativní kancelářský balík pro desktop — Writer, Calc a Slides — napsaný v programovacím jazyce [Blood](https://github.com/anomalyco/blood).**
 

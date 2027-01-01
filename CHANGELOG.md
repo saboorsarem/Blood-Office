@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Documentation
 
 - Replaced the README banner (`docs/screenshots/banner.png`) with the new Blood Office Futuristic Suite artwork and refreshed the star history chart, stars/downloads badges, and README star count (183 stars).
+- **Featured on [blood.so](https://blood.so/):** Blood Office is listed in the Featured section of the Blood ecosystem directory with the line *“Write a report, crunch numbers and build a slide deck in one desktop app.”* Added the `featured on blood.so` badge to `README.md` and the 23 localized READMEs, a featured callout and Credits entry in `README.md`, and a mention on the project site.
+- Brought `README.md` up to date with v0.17.0: one toolbar row with the tabbed menus behind **More**, 196 VM tests, and current Calc and Slides scope (charts, column widths, pictures, speaker notes, transitions, animations).
 
 ## [0.17.0] - 2027-01-02
 
