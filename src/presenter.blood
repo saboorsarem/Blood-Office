@@ -1,0 +1,75 @@
+namespace office
+
+/// The editor window and, while Presenter View runs, the window the audience sees.
+@derive(Eq, Copy)
+pub enum WinId { Main, Show }
+
+const NOTES_W: f32 = 420.0
+
+/// `window_icon.c` finds the show window by this title.
+pub fn show_title() -> str { "Blood Office Slide Show" }
+
+pub fn show_open(s: State) -> bool { s.presenting && s.presenter }
+
+fn two_digits(n: u64) -> str { if n < 10 { "0${n}" } else { "${n}" } }
+
+pub fn show_clock(secs: u64) -> str {
+    let h = secs / 3600
+    let m = secs / 60 % 60
+    if h > 0 { "${h}:${two_digits(m)}:${two_digits(secs % 60)}" } else { "${m}:${two_digits(secs % 60)}" }
+}
+
+pub fn slide_after(s: State) -> Option<u64> {
+    if s.slides.active + 1 < s.slides.slides.len() { .Some(s.slides.active + 1) } else { .None }
+}
+
+pub fn draw_show(s: State, mut v: ui.View<Msg>) {
+    let bg = v.style(st_box(0x000000u32, 0.0, 0.0, 0.0))
+    v.col("show-root", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: bg }) { mut v =>
+        let tall = v.height() * PRESENT_W / slide_height(s.slides.size, PRESENT_W)
+        let w = if tall < v.width() { tall } else { v.width() }
+        show_slide(mut v, s, "show-slide", s.slides.slides[s.slides.active], s.show_pics, w, 0.0)
+        present_keys(mut v, s)
+    }
+}
+
+pub fn draw_presenter(s: State, mut v: ui.View<Msg>) {
+    let sl = s.slides.slides[s.slides.active]
+    let bg = v.style(st_box(theme_bg(s.dark_mode), 20.0, 16.0, 0.0))
+    v.col("pv-root", ui.Box { w: .Fill, h: .Fill, gap: 14.0, style: bg }) { mut v =>
+        let space_h = v.height() - 130.0
+        let wide = v.width() - NOTES_W - 60.0
+        let tall = space_h * PRESENT_W / slide_height(s.slides.size, PRESENT_W)
+        let now_w = if tall < wide { tall } else { wide }
+        v.row("pv-body", ui.Box { w: .Fill, h: .Fill, gap: 20.0 }) { mut v =>
+            v.col("pv-now", ui.Box { w: .Fill, h: .Fill, gap: 8.0 }) { mut v =>
+                lbl_b(mut v, "Current slide", theme_muted(s.dark_mode), 12.0)
+                show_slide(mut v, s, "pv-slide", sl, s.pics, if now_w < 240.0 { 240.0 } else { now_w }, 8.0)
+            }
+            v.col("pv-side", ui.Box { w: .Fixed(NOTES_W), h: .Fill, gap: 8.0 }) { mut v =>
+                lbl_b(mut v, "Next slide", theme_muted(s.dark_mode), 12.0)
+                if slide_after(s) is .Some(ix) { show_slide(mut v, s, "pv-next-slide", s.slides.slides[ix], s.pics, 300.0, 8.0) }
+                else { lbl(mut v, "End of the show", theme_text(s.dark_mode), 15.0) }
+                lbl_b(mut v, "Notes", theme_muted(s.dark_mode), 12.0)
+                let card = v.style(st_box(theme_card(s.dark_mode), 14.0, 12.0, 8.0))
+                v.scroll("pv-notes-${s.slides.active}", ui.Box { w: .Fill, h: .Fill, style: card }) { mut v =>
+                    if sl.notes.trim().is_empty() { lbl(mut v, "No notes for this slide.", theme_muted(s.dark_mode), 15.0) }
+                    else { text_box_w(mut v, "pv-notes-text", sl.notes, 19.0, theme_text(s.dark_mode), false) }
+                }
+            }
+        }
+        let bar = v.style(st_box(theme_chrome(s.dark_mode), 14.0, 8.0, 8.0))
+        v.row("pv-bar", ui.Box { w: .Fill, gap: 14.0, align: .Center, style: bar }) { mut v =>
+            lbl_b(mut v, show_clock(s.show_secs), theme_text(s.dark_mode), 20.0)
+            sec_btn(mut v, s.dark_mode, "pv-pause", if s.show_paused { "Resume" } else { "Pause" }, .PresenterPause)
+            sec_btn(mut v, s.dark_mode, "pv-reset", "Reset", .PresenterReset)
+            lbl(mut v, "F11 in the show window: full screen", theme_muted(s.dark_mode), 12.0)
+            v.space()
+            sec_btn(mut v, s.dark_mode, "pv-prev", "◀ Previous", .PresentPrev)
+            lbl_b(mut v, "Slide ${s.slides.active + 1} of ${s.slides.slides.len()}", theme_text(s.dark_mode), 14.0)
+            prim_btn(mut v, "pv-next", "Next ▶", .PresentNext)
+            sec_btn(mut v, s.dark_mode, "pv-exit", "Exit (Esc)", .PresentToggle)
+        }
+        present_keys(mut v, s)
+    }
+}

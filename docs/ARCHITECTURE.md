@@ -67,6 +67,7 @@ The CLI (`cli.blood`) bypasses the GUI layers and calls the document engines dir
 | `src/gui_page.blood` | View | Draws the Writer page and reads its input | none |
 | `src/gui_calc.blood` | View | Calc ribbon, formula bar, grid, sheet tabs | none |
 | `src/gui_slides.blood` | View | Slides ribbon, thumbnail rail, canvas, notes, inspector, Present mode | none |
+| `src/presenter.blood` | View | Presenter View and the show window for the audience | none |
 | `src/gui.blood` | Shell | Top chrome, status bar, modals, shortcuts, `ui.app.run`, effectful `on` | `std.sys.Env`, `std.sys.Fs`, `ui.desktop.Host`, `LinuxPortal`, `WindowIcon` |
 | `src/linux_portal.blood` | Shell | `LinuxPortal` extern service; starts and polls `xdg-desktop-portal` file dialogs without blocking the window, and opens links | `LinuxPortal` |
 | `src/win_icon.blood` | Shell | `WindowIcon` extern service; asks the native helper to apply the exe icon to the main window | `WindowIcon` |
@@ -150,7 +151,11 @@ State ──▶ draw(s, mut v)  [gui.blood → studio draw functions]
 
 ### Present mode
 
-`--present` or the **▶ Present** button sets `State.presenting`. The shell then renders only `draw_present` (slide canvas plus navigation bar) and binds `Escape`, `Left`/`PageUp`, `Right`/`PageDown`, and `Enter` to presenter messages.
+`--present` or the **▶ Present** button sets `State.presenting`. The shell then renders only `draw_present` (slide canvas plus navigation bar) and binds `Escape`, `Left`/`PageUp`, `Right`/`PageDown`, `Enter`, and `Space` to presenter messages. `Space` is left unbound when `State.headless` is set, because the capture script presses it.
+
+### Presenter View
+
+`PresenterStart` sets `State.presenting` and `State.presenter`. While both are set, the shell in `run_gui_app` declares a second window, `WinId.Show`, and a one-second timer that sends `PresenterTick`. `presenter.blood` draws both windows: `draw_presenter` in the editor window and `draw_show` in the show window. Pictures belong to the window that uploaded them, so `load_pictures` keeps `State.show_pics` for the show window next to `State.pics`. On Windows, `window_icon.c` finds the show window by its title and moves it to another screen before it goes full screen. Other systems open it as a normal window.
 
 ### Headless rendering
 
