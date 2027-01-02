@@ -658,3 +658,15 @@ test "pdf export writes an outline for headings" {
     assert raw.contains("/Title (Details)")
     assert raw.contains("/XYZ 56")
 }
+
+test "xlsx find_str_sub returns None when needle is absent" {
+    assert find_str_sub("hello", 1u64, "missing") is .None
+    assert find_str_sub("<a>x", 0u64, "</a>") is .None
+    assert find_str_sub("<a>x</a>", 0u64, "</a>") is .Some(4u64)
+}
+
+test "xlsx unquote_formula handles UTF-8 without trapping" {
+    assert unquote_formula("café") == "café"
+    assert unquote_formula("é") == "é"
+    assert unquote_formula("\"café\"") == "café"
+}

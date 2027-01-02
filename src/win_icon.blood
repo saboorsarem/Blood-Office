@@ -4,6 +4,7 @@ extern service WindowIcon {
     fn install() = "blood_office_install_window_icon"
     fn set_dark(dark: i32) = "blood_office_set_dark_titlebar"
     fn zoom() = "blood_office_zoom_window"
+    fn show_on_other_screen() -> i32 = "blood_office_show_on_other_screen"
 }
 
 pub fn install_window_icon() needs { WindowIcon } {
@@ -13,6 +14,11 @@ pub fn install_window_icon() needs { WindowIcon } {
 /// Zooms or minimises the window, as the macOS title bar setting says. Does nothing on other systems.
 pub fn zoom_window() needs { WindowIcon } {
     WindowIcon.zoom()
+}
+
+/// Moves the show window to a second screen. Returns false without one, and on other systems than Windows.
+pub fn show_on_other_screen() -> bool needs { WindowIcon } {
+    WindowIcon.show_on_other_screen() != 0
 }
 
 pub fn set_window_dark_mode(dark: bool) needs { WindowIcon } {

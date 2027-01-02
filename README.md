@@ -89,7 +89,8 @@ Rendered by Blood Office's native Direct3D 12 + DirectWrite pipeline (1440×900 
 ### Slides — `src/slides_model.blood`, `src/pptx.blood`
 
 - Six layouts (Title Slide, Title + Content, Two Column, Section, Quote, Blank), five theme presets, speaker notes, slide rail with insert/duplicate/delete/reorder, and inline editing on a 16:9 canvas.
-- Full-screen **Present** mode with keyboard navigation (`←` `→` `Enter` `PageUp` `PageDown` `Esc`).
+- Full-screen **Present** mode with keyboard navigation (`←` `→` `Space` `Enter` `PageUp` `PageDown` `Esc`).
+- **Presenter View** with the next slide, speaker notes and a clock, while a second window shows the slides to the audience.
 - Reads and writes **`.pptx` (PresentationML)** with slide master, layout, theme, 16:9 slide size, DrawingML text shapes and bullets, contrast-aware colors, and solid backgrounds; also native **`.bslides`**.
 
 ### Shared shell — `src/gui.blood`, `src/app_state.blood`, `src/app_files.blood`, `src/cli.blood`
@@ -301,6 +302,7 @@ src/
   writer_edit.blood    Cursor, selection and edits
   gui_calc.blood       Calc tabbed menus, formula bar, grid, sheet tabs
   gui_slides.blood     Slides tabbed menus, thumbnails, 16:9 canvas, inspector, Present mode
+  presenter.blood      Presenter View and the audience window
   gui.blood            App shell, modals, status bar, shortcuts, update loop
   linux_portal.blood   LinuxPortal service: file dialogs and links over xdg-desktop-portal
   win_icon.blood       WindowIcon service: applies the exe icon to the native window at startup
