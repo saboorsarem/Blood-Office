@@ -1,0 +1,111 @@
+namespace office
+
+priv fn docx_from_body(body: str) -> Vec<u8> fails { OError } {
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>${body}<w:sectPr/></w:body></w:document>"
+    let parts: Vec<ZipEntryText> = [
+        ZipEntryText { path: "word/document.xml", text: xml }
+    ]
+    zip_write_text_entries(parts)?
+}
+
+priv fn pdf_raw(doc: WriterDoc) -> str {
+    let bytes = export_pdf(doc)
+    std.text.from_utf8_lossy(bytes.view_of())
+}
+
+priv fn hidden_run(text: str) -> str {
+    "<w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space=\"preserve\">${text}</w:t></w:r>"
+}
+
+priv fn plain_run(text: str) -> str {
+    "<w:r><w:t xml:space=\"preserve\">${text}</w:t></w:r>"
+}
+
+test "docx hidden text stays in the model and is saved back" {
+    let body = "<w:p>${plain_run("Before ")}${hidden_run("secret")}${plain_run(" after")}</w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    let p = doc.paragraphs[0]
+    assert p.text == "Before secret after"
+    assert !para_fmt_at(p, 1).hidden
+    assert para_fmt_at(p, 8).hidden
+    assert !para_fmt_at(p, 15).hidden
+    let edited = doc.clone()
+    para_splice(mut edited.paragraphs[0], 0, 0, "New ")
+    let saved = export_docx(edited)?
+    let xml = zip_read_text(zip.Archive.from_bytes(saved)?, "word/document.xml")
+    assert xml.contains("<w:vanish/>")
+    assert xml.contains("secret")
+    let back = import_docx(saved)?
+    assert back.paragraphs[0].text == "New Before secret after"
+    assert back.paragraphs[0].spans.len() == 1
+    assert !para_fmt_at(back.paragraphs[0], 1).hidden
+    assert para_fmt_at(back.paragraphs[0], 12).hidden
+    assert !para_fmt_at(back.paragraphs[0], 18).hidden
+}
+
+test "docx vanish val zero and false leave runs visible" {
+    let body = "<w:p><w:r><w:rPr><w:vanish w:val=\"0\"/></w:rPr><w:t>Shown</w:t></w:r><w:r><w:rPr><w:vanish w:val=\"false\"/></w:rPr><w:t> Also</w:t></w:r></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    assert doc.paragraphs[0].text == "Shown Also"
+    assert !doc.paragraphs[0].hidden
+    assert !para_fmt_at(doc.paragraphs[0], 1).hidden
+    assert pdf_raw(doc).contains("(Shown Also) Tj")
+    assert pdf_unsupported_chars(doc.paragraphs[0].text) == 0
+}
+
+test "pdf omits hidden runs in the middle with multibyte text around them" {
+    let body = "<w:p>${plain_run("caf\u{E9} ")}${hidden_run("\u{6F22}\u{5B57}")}${plain_run(" fin")}</w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    assert doc.paragraphs[0].text == "caf\u{E9} \u{6F22}\u{5B57} fin"
+    assert para_fmt_at(doc.paragraphs[0], 7).hidden
+    let rep = export_pdf_report(doc)
+    assert rep.unsupported == 0
+    let raw = std.text.from_utf8_lossy(rep.bytes.view_of())
+    assert raw.contains("(caf\\351 fin) Tj")
+    assert !raw.contains("\\346")
+    assert !raw.contains("\\345")
+}
+
+test "pdf skips a wholly hidden paragraph without space or list number" {
+    let body = "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"2\"/></w:numPr></w:pPr>${plain_run("One")}</w:p><w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"2\"/></w:numPr></w:pPr>${hidden_run("Whole hidden")}</w:p><w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"2\"/></w:numPr></w:pPr>${plain_run("Two")}</w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    assert doc.paragraphs.len() == 3
+    assert doc.paragraphs[1].text == "Whole hidden"
+    assert doc.paragraphs[1].hidden
+    let raw = pdf_raw(doc)
+    assert raw.contains("(1. One) Tj")
+    assert raw.contains("(2. Two) Tj")
+    assert !raw.contains("Whole hidden")
+    assert !raw.contains("(3. ")
+    assert raw.contains(" 1 0 0 1 74 786 Tm (1. One) Tj")
+    assert raw.contains(" 1 0 0 1 74 766.9 Tm (2. Two) Tj")
+}
+
+test "39 text wraps by the main run when the first run is small" {
+    let p = WPara { text: "No. LARGE TEXT THAT WRAPS OVER SEVERAL LINES", size_pt: 32, spans: [WSpan { from: 0, to: 4, fmt: WFmt { size_pt: 8 } }] }
+    assert pdf_printable_para(p).size_pt == 32
+}
+
+test "39 documents saved before the hidden field keep their original XML" {
+    let old = "Normal\u{1}left\u{1}000\u{1}11\u{1}1E1E28\u{1}none\u{1}\u{1}0\u{1}\u{1}\u{1}0/0/0/0\u{1}\u{1}0-1:truefalsefalsefalse11/1E1E28///\u{1}ab"
+    let p = WPara { text: "ab", spans: [WSpan { from: 0, to: 1, fmt: WFmt { bold: true } }] }
+    assert para_fingerprint(p) == old
+}
+
+test "39 hidden and deleted text in a text box is not plain text" {
+    let body = "<w:p><w:r><w:t>HOST</w:t><w:txbxContent><w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>SECRET</w:t></w:r><w:r><w:t>keep</w:t></w:r></w:p></w:txbxContent></w:r></w:p>"
+    let raw = pdf_raw(import_docx(docx_from_body(body)?)?)
+    assert !raw.contains("SECRET")
+    assert raw.contains("(HOST)") && raw.contains("(keep)")
+}
+
+test "39 vanish off is visible" {
+    let doc = import_docx(docx_from_body("<w:p><w:r><w:rPr><w:vanish w:val=\"off\"/></w:rPr><w:t>SEEN</w:t></w:r></w:p>")?)?
+    assert !doc.paragraphs[0].hidden
+}
+
+test "39 span inside a character does not stop the PDF" {
+    let p = WPara { text: "a\u{00E9}b", spans: [WSpan { from: 0, to: 2, fmt: WFmt { bold: true } }] }
+    assert export_pdf(WriterDoc { paragraphs: [p] }).len() > 0
+}

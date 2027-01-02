@@ -149,10 +149,44 @@ priv fn pdf_text_ops(s: str, base_font: u64, size: u64) -> str {
     out.to_str() ?? ""
 }
 
+/// Printable view of a paragraph: hidden ranges are removed from the text and
+/// the remaining spans are shifted to match. `hidden` is true when no visible
+/// text remains.
+fn pdf_printable_para(p: WPara) -> WPara {
+    if p.text.is_empty() {
+        let out = p.clone()
+        out.hidden = p.hidden
+        return out
+    }
+    let buf = std.bytes.Bytes.new()
+    let segs: Vec<WSpan> = []
+    for seg in para_segments(p, 0, p.text.len()) {
+        if seg.fmt.hidden { continue }
+        let from = buf.len()
+        buf.push_str(p.text[seg.from..seg.to])
+        segs.push(WSpan { from, to: buf.len(), fmt: seg.fmt.clone() })
+    }
+    if segs.len() == 0 {
+        let out = p.clone()
+        out.text = ""
+        out.spans = []
+        out.hidden = true
+        return out
+    }
+    let out = p.clone()
+    out.text = buf.to_str() ?? ""
+    out.spans = []
+    if p.hidden { para_set_fmt(mut out, segs[0].fmt) }
+    para_set_segments(mut out, segs)
+    out
+}
+
 /// Counts unsupported characters across every string the PDF writer emits.
 pub fn pdf_doc_unsupported(doc: WriterDoc) -> u64 {
     let cnt = 0u64
-    for p in doc.paragraphs {
+    for raw_p in doc.paragraphs {
+        let p = pdf_printable_para(raw_p)
+        if p.hidden { continue }
         cnt += pdf_unsupported_chars(p.text)
         if para_is_table(p) {
             for c in p.table.cells { cnt += pdf_unsupported_chars(c.text) }
@@ -402,7 +436,9 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
     let num_counter: u64 = 0
     let marks: Vec<(str, u64, f64)> = []
 
-    for p in doc.paragraphs {
+    for raw_p in doc.paragraphs {
+        let p = pdf_printable_para(raw_p)
+        if p.hidden { continue }
         if para_is_table(p) {
             let mut_row = 0u64
             let mut_line = 0u64

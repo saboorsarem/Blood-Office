@@ -52,6 +52,7 @@ fn docx_plain_run_xml(p: WPara, deleted: bool) -> str {
     else if style_default_bold(p.style) { out.push_str("<w:b w:val=\"0\"/>") }
     if p.italic { out.push_str("<w:i/>") }
     if p.strike { out.push_str("<w:strike/>") }
+    if p.hidden { out.push_str("<w:vanish/>") }
     if p.color != "1E1E28" && p.color != "" { out.push_str("<w:color w:val=\"${xml_escape(p.color)}\"/>") }
     let half = p.size_pt * 2
     out.push_str("<w:sz w:val=\"${half}\"/><w:szCs w:val=\"${half}\"/>")
@@ -949,6 +950,8 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     if cv.len() == 6 { cur.color = cv }
                 } else if in_p && (is_empty || is_start) && token.named(buf, "strike") {
                     cur.strike = true
+                } else if in_p && (is_empty || is_start) && token.named(buf, "vanish") {
+                    cur.hidden = docx_is_on(xml_attr(buf, token, "val"))
                 } else if in_p && (is_empty || is_start) && token.named(buf, "vertAlign") {
                     let vv = std.text.ascii_lower_str(xml_attr(buf, token, "val"))
                     cur.vert = if vv == "subscript" { "sub" } else if vv == "superscript" { "sup" } else { "" }

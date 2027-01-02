@@ -55,6 +55,7 @@ pub struct WPara {
     pub strike: bool = false
     pub vert: str = ""
     pub highlight: str = ""
+    pub hidden: bool = false
     pub indent_left: i64 = 0
     pub indent_right: i64 = 0
     pub indent_first: i64 = 0
@@ -79,6 +80,7 @@ pub fn para_fingerprint(p: WPara) -> str {
     out.push_str(if p.bold { "1" } else { "0" })
     out.push_str(if p.italic { "1" } else { "0" })
     out.push_str(if p.underline { "1" } else { "0" })
+    if p.hidden { out.push_str("hidden") }
     out.push_str("\u{1}")
     out.push_str("${p.size_pt}")
     out.push_str("\u{1}")
@@ -100,7 +102,7 @@ pub fn para_fingerprint(p: WPara) -> str {
     out.push_str("\u{1}")
     // Newer fields count only when set, so keys in saved .bdoc files still match.
     if p.page_break_before { out.push_str("page\u{1}") }
-    for span in p.spans { out.push_str("${span.from}-${span.to}:${span.fmt.bold}${span.fmt.italic}${span.fmt.underline}${span.fmt.strike}${span.fmt.size_pt}/${span.fmt.color}/${span.fmt.highlight}/${span.fmt.font}/${span.fmt.vert}\u{1}") }
+    for span in p.spans { out.push_str("${span.from}-${span.to}:${span.fmt.bold}${span.fmt.italic}${span.fmt.underline}${span.fmt.strike}${if span.fmt.hidden { "hidden" } else { "" }}${span.fmt.size_pt}/${span.fmt.color}/${span.fmt.highlight}/${span.fmt.font}/${span.fmt.vert}\u{1}") }
     out.push_str(p.text)
     if para_is_table(p) {
         out.push_str("\u{2}")

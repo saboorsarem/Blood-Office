@@ -6,6 +6,7 @@ pub struct WFmt {
     pub italic: bool = false
     pub underline: bool = false
     pub strike: bool = false
+    pub hidden: bool = false
     pub size_pt: u64 = 11
     pub color: str = "1E1E28"
     pub highlight: str = ""
@@ -24,7 +25,7 @@ pub struct WSpan {
 pub enum FmtOp { Bold(bool), Italic(bool), Underline(bool), Strike(bool), Size(u64), Color(str), Highlight(str), Font(str), Vert(str), Clear(WFmt) }
 
 pub fn para_fmt(p: WPara) -> WFmt {
-    WFmt { bold: p.bold, italic: p.italic, underline: p.underline, strike: p.strike, size_pt: p.size_pt, color: p.color.clone(), highlight: p.highlight.clone(), font: p.font.clone(), vert: p.vert.clone() }
+    WFmt { bold: p.bold, italic: p.italic, underline: p.underline, strike: p.strike, hidden: p.hidden, size_pt: p.size_pt, color: p.color.clone(), highlight: p.highlight.clone(), font: p.font.clone(), vert: p.vert.clone() }
 }
 
 pub fn para_set_fmt(mut p: WPara, fmt: WFmt) {
@@ -32,6 +33,7 @@ pub fn para_set_fmt(mut p: WPara, fmt: WFmt) {
     p.italic = fmt.italic
     p.underline = fmt.underline
     p.strike = fmt.strike
+    p.hidden = fmt.hidden
     p.size_pt = fmt.size_pt
     p.color = fmt.color.clone()
     p.highlight = fmt.highlight.clone()
@@ -44,11 +46,14 @@ pub fn para_segments(p: WPara, from: u64, to: u64) -> Vec<WSpan> {
     let base = para_fmt(p)
     let at = from
     for span in p.spans {
-        if span.to <= at { continue }
-        if span.from >= to { break }
-        if span.from > at { out.push(WSpan { from: at, to: span.from, fmt: base.clone() }) }
-        let start = if span.from > at { span.from } else { at }
-        let end = if span.to < to { span.to } else { to }
+        // Offsets come from a file, so they can point inside a character.
+        let span_from = p.text.floor_char_boundary(span.from)
+        let span_to = p.text.floor_char_boundary(span.to)
+        if span_to <= at { continue }
+        if span_from >= to { break }
+        if span_from > at { out.push(WSpan { from: at, to: span_from, fmt: base.clone() }) }
+        let start = if span_from > at { span_from } else { at }
+        let end = if span_to < to { span_to } else { to }
         out.push(WSpan { from: start, to: end, fmt: span.fmt.clone() })
         at = end
     }
@@ -85,7 +90,9 @@ pub fn para_splice(mut p: WPara, from: u64, to: u64, text: str) {
     let spans: Vec<WSpan> = []
     for span in p.spans {
         let start = if span.from < from { span.from } else if span.from >= to && (span.from > from || from != 0) { span.from - (to - from) + n } else if from == 0 { 0u64 } else { from + n }
-        let end = if span.to < from { span.to } else if span.to > to { span.to - (to - from) + n } else if span.from < from || from == 0 { from + n } else { from }
+        // Text typed after hidden text is new text.
+        let closed = span.to == from && span.from < from && span.fmt.hidden
+        let end = if span.to < from || closed { span.to } else if span.to > to { span.to - (to - from) + n } else if span.from < from || from == 0 { from + n } else { from }
         if start < end { spans.push(WSpan { from: start, to: end, fmt: span.fmt.clone() }) }
     }
     p.text = "${p.text[0..from]}${text}${p.text[to..p.text.len()]}"

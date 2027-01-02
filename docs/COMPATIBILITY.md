@@ -42,6 +42,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Paragraph styles | Partial | Yes | Yes | Normal, Title, Subtitle, Heading 1–3, Quote, Code; unknown style names map to Normal |
 | Bold / italic / underline | Yes | Yes | Yes | Per word, with size, color, font, highlight, strike and super/subscript |
 | Strikethrough, subscript/superscript, highlight | Yes | Yes | No | `w:strike`, `w:vertAlign`, `w:shd` fill; PDF renderer approximates sub/sup by a smaller size |
+| Hidden text | Yes | Yes | Omitted | `w:vanish` stays in the model and saved DOCX; PDF leaves it out, and wholly hidden paragraphs take no space or list number; hidden text in table cells still prints |
 | Font family | Yes | Yes | No | `w:rFonts` ascii/hAnsi; PDF uses the built-in Helvetica/Courier faces |
 | Symbols (`w:sym`) | Partial | No | Partial | Wingdings and Symbol glyphs map to Unicode on import (unknown symbol-font glyphs become U+FFFD); PDF draws common checks, crosses, boxes, squares and arrows with ZapfDingbats |
 | Indents and line spacing | Yes | Yes | No | `w:ind` left/right/firstLine in twips and `w:spacing` line (240 = single) in twips |
