@@ -892,6 +892,10 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, raw_s)
                 } else if in_p && (is_empty || is_start) && (token.named(buf, "br") || token.named(buf, "cr")) {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\n")
+                } else if in_p && (is_empty || is_start) && token.named(buf, "noBreakHyphen") {
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\u{2011}")
+                } else if in_p && (is_empty || is_start) && token.named(buf, "softHyphen") {
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\u{00AD}")
                 } else if in_p && is_empty && token.named(buf, "tab") {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\t")
                 } else if in_p && (is_start || is_empty) && token.named(buf, "sym") {

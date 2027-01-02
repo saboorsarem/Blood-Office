@@ -9,6 +9,8 @@ priv fn pdf_octal3(b: u64) -> str {
 
 /// WinAnsi (CP1252) code for a Unicode scalar, or 0 when it cannot be encoded.
 fn pdf_winansi_code(c: u32) -> u64 {
+    if c == 0x2011u32 { return 45 }
+    if c == 0x00ADu32 { return 0 }
     if c >= 32u32 && c <= 126u32 { return c.to_u64() }
     if c >= 0xA0u32 && c <= 0xFFu32 { return c.to_u64() }
     if c == 0x20ACu32 { return 0x80 }
@@ -79,6 +81,7 @@ fn pdf_char_utf8(cp: u32) -> str {
 pub fn pdf_unsupported_chars(s: str) -> u64 {
     let cnt = 0u64
     for c in s.chars() {
+        if c == 0x00ADu32 { continue }
         if pdf_winansi_code(c) == 0 && pdf_zapf_code(c) == 0 && c != 0x2192u32 { cnt += 1 }
     }
     cnt
@@ -166,7 +169,9 @@ fn pdf_literal_text(s: str) -> str {
     let ch_rp: u32 = ')'
     let ch_bs: u32 = '\\'
     for c in s.chars() {
-        if c == ch_lp { out.push_str("\\(") }
+        if c == 0x00ADu32 { continue }
+        if c == 0x2011u32 { out.push_byte('-') }
+        else if c == ch_lp { out.push_str("\\(") }
         else if c == ch_rp { out.push_str("\\)") }
         else if c == ch_bs { out.push_str("\\\\") }
         else if c >= 32u32 && c <= 126u32 { out.push_byte(c.to_u8()) }
@@ -260,29 +265,38 @@ fn estimate_char_w(size: u64, font: u64) -> f64 {
     size.to_f64() * factor
 }
 
+/// Breaks text into lines. A soft hyphen is only shown, as "-", where a line breaks at it.
 fn wrap_para_words(text: str, size: u64, font: u64, max_width: f64) -> Vec<str> {
     let lines: Vec<str> = []
     let char_w = estimate_char_w(size, font)
     let max_chars = (max_width / char_w).to_u64()
     let budget = if max_chars < 8 { 8u64 } else { max_chars }
     for seg in text.split("\n") {
-        let t = seg.trim()
-        if t.is_empty() { lines.push(""); continue }
         let cur = ""
-        for w in t.split(" ") {
-            let word = w.trim()
+        for w in seg.trim().split(" ") {
+            let word = w.trim().replace("\u{00AD}", "")
             if word.is_empty() { continue }
-            if cur.is_empty() {
-                cur = word.clone()
-            } else if cur.len() + 1 + word.len() <= budget {
+            if cur.is_empty() && word.len() <= budget { cur = word.clone(); continue }
+            if !cur.is_empty() && cur.len() + 1 + word.len() <= budget {
                 cur.push(" ")
                 cur.push(word)
-            } else {
-                lines.push(cur.clone())
-                cur = word.clone()
+                continue
+            }
+            let parts = w.trim().split("\u{00AD}")
+            for pi in 0..parts.len() {
+                let gap = if pi == 0 && !cur.is_empty() { " " } else { "" }
+                let tail: u64 = if pi + 1 < parts.len() { 1 } else { 0 }
+                if !cur.is_empty() && cur.len() + gap.len() + parts[pi].len() + tail > budget {
+                    if pi > 0 { cur.push("-") }
+                    lines.push(cur.clone())
+                    cur = parts[pi].clone()
+                } else {
+                    cur.push(gap)
+                    cur.push(parts[pi])
+                }
             }
         }
-        if !cur.is_empty() { lines.push(cur.clone()) }
+        lines.push(cur.clone())
     }
     lines
 }
@@ -302,38 +316,60 @@ fn pdf_size(pt: u64) -> u64 { if pt < 8 { 8 } else if pt > 48 { 48 } else { pt }
 
 fn pdf_blank(b: u8) -> bool { b == ' ' || b == '\n' || b == '\t' || b == '\r' }
 
+fn pdf_skip_soft(text: str, from: u64) -> u64 {
+    let at = from
+    while at + 1 < text.len() && text.byte(at) == 0xC2u8 && text.byte(at + 1) == 0xADu8 { at += 2 }
+    at
+}
+
+fn pdf_skip_blank(text: str, from: u64) -> u64 {
+    let at = pdf_skip_soft(text, from)
+    while at < text.len() && pdf_blank(text.byte(at)) { at = pdf_skip_soft(text, at + 1) }
+    at
+}
+
+/// Runs of one format on a wrapped line, and the paragraph offset after the line.
+/// The line has single spaces and no soft hyphens, the paragraph text may have both.
+fn pdf_line_runs(p: WPara, line: str, start: u64) -> (Vec<WSpan>, u64) {
+    let runs: Vec<WSpan> = []
+    let at = start
+    let i: u64 = 0
+    while i < line.len() {
+        let next = i + 1
+        while next < line.len() && line.floor_char_boundary(next) != next { next += 1 }
+        let after = pdf_skip_soft(p.text, at)
+        let broke_here = after > at && next == line.len() && line.byte(i) == '-' && !(after < p.text.len() && p.text.byte(after) == '-')
+        if !broke_here { at = after }
+        let fmt = para_fmt_at(p, at + 1)
+        let last = runs.len()
+        if last > 0 && runs[last - 1].fmt == fmt { runs[last - 1].to = next } else { runs.push(WSpan { from: i, to: next, fmt: fmt }) }
+        if broke_here { at = after }
+        else if line.byte(i) == ' ' { at = pdf_skip_blank(p.text, at) }
+        else { at += next - i }
+        i = next
+    }
+    (runs, at)
+}
+
 pub fn pdf_run_line(p: WPara, line: str, start: u64) -> Vec<u8> {
     let out = std.bytes.Bytes.new()
-    let at = start
-    let done: u64 = 0
-    while done < line.len() {
-        let fmt = para_fmt_at(p, at + 1)
-        let from = done
-        while done < line.len() && para_fmt_at(p, at + 1) == fmt {
-            if line.byte(done) == ' ' { while at < p.text.len() && pdf_blank(p.text.byte(at)) { at += 1 } } else { at += 1 }
-            done += 1
-        }
-        done = line.floor_char_boundary(done)
-        let base_font = pdf_font(p, fmt)
-        let sz = pdf_size(fmt.size_pt)
-        out.push_str("/F${base_font} ${sz} Tf ${rgb_pdf_tuple(parse_hex_color(fmt.color))} rg ")
-        out.push_str(pdf_text_ops(line[from..done], base_font, sz))
+    let (runs, _end) = pdf_line_runs(p, line, start)
+    for run in runs {
+        let base_font = pdf_font(p, run.fmt)
+        let sz = pdf_size(run.fmt.size_pt)
+        out.push_str("/F${base_font} ${sz} Tf ${rgb_pdf_tuple(parse_hex_color(run.fmt.color))} rg ")
+        out.push_str(pdf_text_ops(line[run.from..run.to], base_font, sz))
     }
     out.into_vec()
 }
 
 fn pdf_line_start(p: WPara, from: u64) -> u64 {
-    let at = from
-    while at < p.text.len() && pdf_blank(p.text.byte(at)) { at += 1 }
-    at
+    pdf_skip_blank(p.text, from)
 }
 
 fn pdf_line_end(p: WPara, line: str, from: u64) -> u64 {
-    let at = from
-    for i in 0..line.len() {
-        if line.byte(i) == ' ' { while at < p.text.len() && pdf_blank(p.text.byte(at)) { at += 1 } } else { at += 1 }
-    }
-    at
+    let (_runs, end) = pdf_line_runs(p, line, from)
+    end
 }
 
 fn write_obj(mut out: std.bytes.Bytes, obj_num: u64, body: str) {

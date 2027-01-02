@@ -37,6 +37,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Feature | Import `.docx` | Export `.docx` | Export `.pdf` | Notes |
 |---|---|---|---|---|
 | Paragraph text, line breaks | Yes | Yes | Yes | `<w:br/>`, `<w:cr/>` and multiline text are preserved |
+| Non-breaking and soft hyphens | Yes | Yes | Yes | `<w:noBreakHyphen/>` maps to U+2011 and `<w:softHyphen/>` to U+00AD; PDF draws U+2011 as `-` and breaks at U+00AD with a trailing `-` |
 | Paragraph styles | Partial | Yes | Yes | Normal, Title, Subtitle, Heading 1–3, Quote, Code; unknown style names map to Normal |
 | Bold / italic / underline | Yes | Yes | Yes | Per word, with size, color, font, highlight, strike and super/subscript |
 | Strikethrough, subscript/superscript, highlight | Yes | Yes | No | `w:strike`, `w:vertAlign`, `w:shd` fill; PDF renderer approximates sub/sup by a smaller size |

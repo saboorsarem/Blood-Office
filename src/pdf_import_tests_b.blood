@@ -265,6 +265,60 @@ test "34 pdf tall table row splits across pages" {
     assert joined == expected
 }
 
+test "41 docx imports and exports non-breaking and soft hyphens" {
+    let body = "<w:p><w:r><w:t>non</w:t><w:noBreakHyphen/><w:t>break</w:t><w:softHyphen/><w:t>soft</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>cell</w:t><w:noBreakHyphen/><w:t>x</w:t><w:softHyphen/><w:t>y</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    assert doc.paragraphs[0].text == "non\u{2011}break\u{00AD}soft"
+    assert table_cell_text(doc.paragraphs[1].table, 0, 0) == "cell\u{2011}x\u{00AD}y"
+    let bytes = export_docx(doc)?
+    let back = import_docx(bytes)?
+    assert back.paragraphs[0].text == "non\u{2011}break\u{00AD}soft"
+    assert table_cell_text(back.paragraphs[1].table, 0, 0) == "cell\u{2011}x\u{00AD}y"
+}
+
+test "41 pdf non-breaking hyphen draws a hyphen and stays whole" {
+    let nb = "alpha\u{2011}beta"
+    assert pdf_unsupported_chars(nb) == 0
+    let doc = WriterDoc { paragraphs: [WPara { text: nb }] }
+    let atoms = pdf_body_atoms(export_pdf(doc))
+    assert atoms.len() == 1
+    assert atoms[0].text == "alpha-beta"
+    let long_word = "aa"
+    let expected = "aa"
+    for _i in 0..19 {
+        long_word.push("\u{2011}")
+        long_word.push("bb")
+        expected.push("-")
+        expected.push("bb")
+    }
+    let cell_atoms = pdf_body_atoms(export_pdf(WriterDoc { paragraphs: [WPara { text: long_word }] }))
+    assert cell_atoms.len() == 1
+    assert cell_atoms[0].text == expected
+}
+
+test "41 pdf soft hyphen is invisible and marks a break opportunity" {
+    assert pdf_unsupported_chars("hy\u{00AD}phen") == 0
+    let rep = export_pdf_report(WriterDoc { paragraphs: [WPara { text: "hy\u{00AD}phen" }] })
+    assert rep.unsupported == 0
+    let atoms = pdf_body_atoms(rep.bytes)
+    assert atoms.len() == 1
+    assert atoms[0].text == "hyphen"
+    let prefix = repeat_text("a", 80u64)
+    let suffix = repeat_text("b", 10u64)
+    let word = "${prefix}\u{00AD}${suffix}"
+    let broken = pdf_body_atoms(export_pdf(WriterDoc { paragraphs: [WPara { text: word }] }))
+    assert broken.len() == 2
+    assert broken[0].text == "${prefix}-"
+    assert broken[1].text == suffix
+    assert near(broken[0].y - broken[1].y, 14.08)
+    let soft_run = repeat_text("\u{00AD}", 40u64)
+    let packed = "${repeat_text("a", 40u64)}${soft_run}${repeat_text("b", 40u64)} ccc"
+    let p = WPara { text: packed }
+    let packed_atoms = pdf_body_atoms(export_pdf(WriterDoc { paragraphs: [p] }))
+    assert packed_atoms.len() == 1
+    assert packed_atoms[0].text == "${repeat_text("a", 40u64)}${repeat_text("b", 40u64)} ccc"
+}
+
 test "37 styled line break keeps bold and one list marker" {
     let p = WPara { text: "Plain\nBold word", list_kind: "bullet" }
     para_format(mut p, 6, 10, .Bold(true))
@@ -285,6 +339,29 @@ test "37 styled line break keeps bold and one list marker" {
     assert stream.contains("(Bold) Tj")
     let dashes = stream.split("(- )").len() - 1
     assert dashes == 1
+}
+
+test "41 soft hyphens do not shift the format of later words" {
+    let p = WPara { text: "co\u{00AD}op\u{00AD}er\u{00AD}ate plain bold" }
+    let from = p.text.len() - 4
+    let to = p.text.len()
+    para_format(mut p, from, to, .Bold(true))
+    let atoms = pdf_all_atoms(export_pdf(WriterDoc { paragraphs: [p] }))
+    assert atoms[0].text == "cooperate plain "
+    assert atoms[1].text == "bold"
+}
+
+test "41 soft hyphen shows only where a line breaks at it" {
+    assert wrap_para_words("word\u{00AD}", 11, 1, 400.0) == ["word"]
+    let words = repeat_text("aaaa\u{00AD}", 30u64)
+    let p = WPara { text: "${words} bold" }
+    let from = p.text.len() - 4
+    let to = p.text.len()
+    para_format(mut p, from, to, .Bold(true))
+    let atoms = pdf_all_atoms(export_pdf(WriterDoc { paragraphs: [p] }))
+    assert atoms[0].text.ends_with("aaaa-") && !atoms[1].text.contains("-")
+    assert atoms[0].text.len() + atoms[1].text.len() == 122
+    assert atoms[2].text == "bold"
 }
 
 test "35 very uneven table fails instead of filling memory" {
