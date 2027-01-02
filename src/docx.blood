@@ -509,6 +509,42 @@ fn docx_change_tag_name(buf: [u8], token: xml.Token) -> str {
     ""
 }
 
+priv struct DocxParaSaved {
+    cur: WPara = WPara {}
+    text: std.bytes.Bytes = std.bytes.Bytes.new()
+    runs: Vec<WSpan> = []
+    run_from: u64 = 0
+    had_fn: bool = false
+    cite: str = ""
+    in_t: bool = false
+    cell_bold: bool = false
+    after_inner: bool = false
+}
+
+fn docx_append_part(mut buf: std.bytes.Bytes, piece: str, sep: bool) {
+    if piece.is_empty() { return }
+    if sep && buf.len() > 0 && buf.view_of()[buf.len() - 1] != '\n' { buf.push_str("\n") }
+    buf.push_str(piece)
+}
+
+/// Text after a text box starts on a new line.
+@derive(Copy)
+priv struct DocxSep {
+    body: bool = false
+    cell: bool = false
+}
+
+// Appends to the paragraph text and, in a table cell, to the cell text.
+fn docx_put_text(mut body: std.bytes.Bytes, mut cell: std.bytes.Bytes, mut sep: DocxSep, in_cell: bool, piece: str) {
+    if piece.is_empty() { return }
+    docx_append_part(mut body, piece, sep.body)
+    sep.body = false
+    if in_cell {
+        docx_append_part(mut cell, piece, sep.cell)
+        sep.cell = false
+    }
+}
+
 fn docx_take_runs(mut p: WPara, runs: Vec<WSpan>) {
     if runs.is_empty() { return }
     let main: u64 = 0
@@ -536,8 +572,11 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
 
     let paras: Vec<WPara> = []
     let in_p = false
+    let para_depth: u64 = 0
+    let para_saved: Vec<DocxParaSaved> = []
     let cur = WPara {}
     let cur_text = std.bytes.Bytes.new()
+    let sep = DocxSep {}
     let runs: Vec<WSpan> = []
     let run_from: u64 = 0
     let in_t = false
@@ -612,14 +651,14 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     if alt_frames[ai].status == 2 { alt_frames[ai].status = 3 }
                 } else if alt_frames.len() > 0 && alt_frames[alt_frames.len() - 1].status != 1 && alt_frames[alt_frames.len() - 1].status != 2 {
                     let _active = 0u64
-                } else if (is_start || is_empty) && token.named(buf, "tbl") {
+                } else if para_depth == 0 && (is_start || is_empty) && token.named(buf, "tbl") {
                     if is_start {
                         in_tbl = true
                         tbl_rows = []
                         row_cells = []
                         if first_start == 0 { first_start = token.start; block_start = token.start } else { block_start = prev_end }
                     }
-                } else if is_end && token.named(buf, "tbl") {
+                } else if para_depth == 0 && is_end && token.named(buf, "tbl") {
                     if in_tbl && tbl_rows.len() > 0 {
                         let header = tbl_rows.len() > 1
                         for cell in tbl_rows[0] {
@@ -635,53 +674,105 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                         tbl_rows = []
                     }
                     in_tbl = false
-                } else if in_tbl && (is_start || is_empty) && token.named(buf, "tr") {
+                } else if para_depth == 0 && in_tbl && (is_start || is_empty) && token.named(buf, "tr") {
                     if is_start { in_tr = true; row_cells = [] }
-                } else if in_tbl && is_end && token.named(buf, "tr") {
+                } else if para_depth == 0 && in_tbl && is_end && token.named(buf, "tr") {
                     if in_tr && row_cells.len() > 0 { tbl_rows.push(row_cells.clone()) }
                     in_tr = false
                     row_cells = []
-                } else if in_tbl && in_tr && (is_start || is_empty) && token.named(buf, "tc") {
+                } else if para_depth == 0 && in_tbl && in_tr && (is_start || is_empty) && token.named(buf, "tc") {
                     if is_start {
                         in_tc = true
                         cell_text.clear()
+                        sep.cell = false
                         cell_bold = false
                     }
-                } else if in_tbl && in_tr && is_end && token.named(buf, "tc") {
+                } else if para_depth == 0 && in_tbl && in_tr && is_end && token.named(buf, "tc") {
                     if in_tc {
                         row_cells.push(WCell { text: cell_text.to_str() ?? "", bold: cell_bold })
                         cell_text.clear()
+                        sep.cell = false
                     }
                     in_tc = false
                 } else if (is_start || is_empty) && token.named(buf, "p") {
                     if is_start {
-                        in_p = true
-                        cur = WPara {}
-                        cur_text.clear()
-                        runs = []
-                        cur_had_fn = false
-                        cite_display = ""
-                        if !in_tbl {
-                            if first_start == 0 { first_start = token.start; block_start = token.start } else { block_start = prev_end }
+                        if para_depth > 0 {
+                            para_saved.push(DocxParaSaved { cur, text: cur_text, runs, run_from, had_fn: cur_had_fn, cite: cite_display.clone(), in_t, cell_bold, after_inner: sep.body })
+                            cur = WPara {}
+                            cur_text = std.bytes.Bytes.new()
+                            runs = []
+                            run_from = 0u64
+                            cur_had_fn = false
+                            cite_display = ""
+                            in_t = false
+                            sep.body = false
+                        } else {
+                            in_p = true
+                            cur = WPara {}
+                            cur_text.clear()
+                            runs = []
+                            run_from = 0u64
+                            cur_had_fn = false
+                            cite_display = ""
+                            sep.body = false
+                            if !in_tbl {
+                                if first_start == 0 { first_start = token.start; block_start = token.start } else { block_start = prev_end }
+                            }
                         }
+                        para_depth += 1
+                        in_p = true
                     }
                 } else if is_end && token.named(buf, "p") {
-                    if in_p && !in_tbl {
-                        cur.text = cur_text.to_str() ?? ""
-                        docx_take_runs(mut cur, runs)
-                        let blank_ref_para = (cur_had_fn || !cite_display.is_empty()) && (cur.text.is_empty() || cur.text == cite_display)
-                        if !blank_ref_para {
-                            if block_start <= token.end && token.end <= doc_len {
-                                cur.orig_xml = doc_text[block_start..token.end].clone()
-                                cur.orig_key = para_fingerprint(cur)
-                            }
-                            paras.push(cur.clone())
+                    if para_depth > 1 {
+                        let inner_text = cur_text.to_str() ?? ""
+                        let inner_runs = runs
+                        runs = []
+                        if (try para_saved.pop()).ok() is .Some(st) {
+                            cur = st.cur
+                            cur_text = st.text
+                            runs = st.runs
+                            run_from = st.run_from
+                            cur_had_fn = st.had_fn
+                            cite_display = st.cite
+                            in_t = st.in_t
+                            cell_bold = st.cell_bold
+                            sep.body = st.after_inner
                         }
-                        prev_end = token.end
+                        para_depth -= 1
+                        if !inner_text.is_empty() {
+                            let before = cur_text.len()
+                            if before > run_from && (runs.is_empty() || runs[runs.len() - 1].to <= run_from) { runs.push(WSpan { from: run_from, to: before, fmt: para_fmt(cur) }) }
+                            docx_append_part(mut cur_text, inner_text, true)
+                            let shift = cur_text.len() - inner_text.len()
+                            if shift > before { runs.push(WSpan { from: before, to: shift, fmt: para_fmt(cur) }) }
+                            for run in inner_runs { runs.push(WSpan { from: run.from + shift, to: run.to + shift, fmt: run.fmt.clone() }) }
+                            run_from = cur_text.len()
+                            sep.body = true
+                            if in_tc && para_depth == 1 {
+                                docx_append_part(mut cell_text, inner_text, true)
+                                sep.cell = true
+                            }
+                        }
+                    } else if para_depth == 1 {
+                        if in_p && !in_tbl {
+                            cur.text = cur_text.to_str() ?? ""
+                            docx_take_runs(mut cur, runs)
+                            let blank_ref_para = (cur_had_fn || !cite_display.is_empty()) && (cur.text.is_empty() || cur.text == cite_display)
+                            if !blank_ref_para {
+                                if block_start <= token.end && token.end <= doc_len {
+                                    cur.orig_xml = doc_text[block_start..token.end].clone()
+                                    cur.orig_key = para_fingerprint(cur)
+                                }
+                                paras.push(cur.clone())
+                            }
+                            prev_end = token.end
+                        }
+                        para_depth = 0
+                        in_p = false
+                        cur_text.clear()
+                        cur_had_fn = false
+                        sep.body = false
                     }
-                    in_p = false
-                    cur_text.clear()
-                    cur_had_fn = false
                 } else if in_p && is_start && token.named(buf, "r") {
                     run_from = cur_text.len()
                     para_set_fmt(mut cur, WFmt { size_pt: style_default_size(cur.style), bold: style_default_bold(cur.style) })
@@ -717,18 +808,14 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     in_t = false
                 } else if in_t && token.kind is .Text {
                     let piece = xml_text_content(buf, token)
-                    cur_text.push_str(piece)
-                    if in_tc { cell_text.push_str(piece) }
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, piece)
                 } else if in_t && token.kind is .Cdata {
                     let raw_s = std.text.from_utf8_lossy(token.content(buf))
-                    cur_text.push_str(raw_s)
-                    if in_tc { cell_text.push_str(raw_s) }
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, raw_s)
                 } else if in_p && is_empty && token.named(buf, "br") {
-                    cur_text.push_str("\n")
-                    if in_tc { cell_text.push_str("\n") }
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\n")
                 } else if in_p && is_empty && token.named(buf, "tab") {
-                    cur_text.push_str("\t")
-                    if in_tc { cell_text.push_str("\t") }
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\t")
                 } else if in_p && (is_empty || is_start) && token.named(buf, "pStyle") {
                     let sid = xml_attr(buf, token, "val")
                     let st = docx_style_from_id(sid)
@@ -813,7 +900,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
         }
     }
     // An unclosed element would silently hide or mark everything after it.
-    if skip_depth > 0 || alt_frames.len() > 0 {
+    if skip_depth > 0 || alt_frames.len() > 0 || para_depth > 0 {
         fail OError.Invalid { message: "Malformed XML in word/document.xml" }
     }
     if paras.is_empty() { paras.push(WPara {}) }

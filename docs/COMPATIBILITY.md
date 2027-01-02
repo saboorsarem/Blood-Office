@@ -48,6 +48,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Bullet and numbered lists | Yes | Yes | Partial | PDF renders list markers as text; OOXML uses `numbering.xml` (`numId` 1 = bullet, 2 = decimal) |
 | Document title / author | Yes | Yes | No | Written to `docProps/core.xml`; PDF output carries no document-info dictionary |
 | Tables | Partial | Yes | Yes | Rows, columns, header and cell bold/alignment export as real `<w:tbl>`; imported tables keep cell text and bold/alignment (inline formatting inside cells is flattened) |
+| Text boxes | Partial | No | No | Text inside `w:txbxContent`, including paragraphs and nested tables, is kept inline in the containing paragraph or table cell; box geometry is dropped |
 | Images, shapes, charts | No | No | No | — |
 | Headers and footers | Yes | Yes | No | `header1.xml` / `footer1.xml` parts with `w:headerReference` / `w:footerReference` |
 | Footnotes, fields | No | No | No | — |
