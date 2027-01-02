@@ -22,6 +22,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Featured on [blood.so](https://blood.so/):** Blood Office is listed in the Featured section of the Blood ecosystem directory with the line *“Write a report, crunch numbers and build a slide deck in one desktop app.”* Added the `featured on blood.so` badge to `README.md` and the 23 localized READMEs, a featured callout and Credits entry in `README.md`, and a mention on the project site.
 - Brought `README.md` up to date with v0.17.0: one toolbar row with the tabbed menus behind **More**, 196 VM tests, and current Calc and Slides scope (charts, column widths, pictures, speaker notes, transitions, animations).
 
+### Fixed
+
+- Writer: importing a `.docx` ignores old formatting stored in tracked-change history (`w:rPrChange`, `w:pPrChange`, and related property-change records), so the current formatting wins.
+- Writer: `.docx` import reads a single `mc:AlternateContent` branch (the first supported `mc:Choice`, otherwise `mc:Fallback`) instead of duplicating text from every branch.
+- Writer: text boxes no longer drop the text before and after them in the same paragraph; text box paragraphs join into the containing paragraph or table cell on their own lines, inner paragraph formatting does not leak out, and tables inside a text box stay inline.
+- Writer: `w:sym` Wingdings and Symbol characters now import as Unicode (checks, crosses, boxes, bullets and arrows), including inside table cells; PDF export draws the supported symbols with ZapfDingbats (`/F5`) and no longer counts them as unsupported.
+- Writer keeps paragraph line breaks from `<w:cr/>` and newlines in PDF export, including empty lines, edge breaks, styled runs, and list markers.
+- Writer keeps separate paragraphs inside imported table cells as line breaks, including empty paragraphs, and renders each line in the PDF.
+- Writer pads table rows with short cell counts to the widest row so later cells stay in their columns in import, PDF and conversions.
+- Writer PDF export paginates table rows instead of dropping them, and splits rows taller than a page by lines without losing text.
+- Writer imports and exports non-breaking and soft hyphens, drawing U+2011 as a hyphen and breaking lines at U+00AD without counting it as visible text.
+- Writer preserves manual and paragraph page breaks (`w:br w:type="page"`, `w:pageBreakBefore`) in DOCX and PDF, keeping column breaks as line breaks and treating form feeds as line breaks in text exports.
+- Writer keeps hidden (`w:vanish`) runs in the model and saved DOCX but omits them from PDF output, including hidden paragraphs that should take no space or list number. Hidden text in table cells still prints.
+- Writer PDF export centers and right-aligns lines using exact Helvetica width metrics, including styled runs and list markers.
+- Writer PDF export draws underlines under underlined runs and whole paragraphs at the aligned position, leaving list markers unlined.
+- Writer records DOCX revision state per run so deleted and inserted text exports back inside `w:del` / `w:ins` and prints in the PDF marked with a strike-through or underline instead of as normal text, and accept / reject settle every tracked run. Tracked text in table cells is not marked yet.
+
 ## [0.17.0] - 2027-01-02
 
 ### Changed

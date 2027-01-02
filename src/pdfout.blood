@@ -9,6 +9,8 @@ priv fn pdf_octal3(b: u64) -> str {
 
 /// WinAnsi (CP1252) code for a Unicode scalar, or 0 when it cannot be encoded.
 fn pdf_winansi_code(c: u32) -> u64 {
+    if c == 0x2011u32 { return 45 }
+    if c == 0x00ADu32 { return 0 }
     if c >= 32u32 && c <= 126u32 { return c.to_u64() }
     if c >= 0xA0u32 && c <= 0xFFu32 { return c.to_u64() }
     if c == 0x20ACu32 { return 0x80 }
@@ -42,19 +44,254 @@ fn pdf_winansi_code(c: u32) -> u64 {
     0
 }
 
-/// Counts characters that have no WinAnsi representation (they render as '?').
+fn pdf_zapf_code(c: u32) -> u64 {
+    if c == 0x2713u32 || c == 0x2611u32 { return 0x33 }
+    if c == 0x2714u32 { return 0x34 }
+    if c == 0x2717u32 || c == 0x2612u32 { return 0x37 }
+    if c == 0x2718u32 { return 0x38 }
+    if c == 0x25A0u32 || c == 0x25AAu32 { return 0x6E }
+    if c == 0x2610u32 || c == 0x274Fu32 { return 0x6F }
+    if c == 0x2751u32 { return 0x71 }
+    if c == 0x27A2u32 { return 0xE2 }
+    0
+}
+
+fn pdf_zapf_width(code: u64) -> u64 {
+    match code {
+        0x33 => 755
+        0x34 => 846
+        0x37 => 571
+        0x38 => 677
+        0x6E => 761
+        0x6F => 762
+        0x71 => 759
+        _ => 924
+    }
+}
+
+fn pdf_char_utf8(cp: u32) -> str {
+    let c = if cp > 0x10FFFFu32 || cp == 0u32 || (cp >= 0xD800u32 && cp <= 0xDFFFu32) { 0xFFFDu32 } else { cp }
+    let out = std.bytes.Bytes.new()
+    if c <= 0x7Fu32 {
+        out.push_byte(c.to_u8())
+    } else if c <= 0x7FFu32 {
+        out.push_byte((0xC0u32 | (c >> 6u32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    } else if c <= 0xFFFFu32 {
+        out.push_byte((0xE0u32 | (c >> 12u32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    } else {
+        out.push_byte((0xF0u32 | (c >> 18u32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 12u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    }
+    out.to_str() ?? ""
+}
+
+/// Counts characters that have no WinAnsi or ZapfDingbats representation.
 pub fn pdf_unsupported_chars(s: str) -> u64 {
     let cnt = 0u64
     for c in s.chars() {
-        if pdf_winansi_code(c) == 0 { cnt += 1 }
+        if c == 0x00ADu32 || c == 0x000Cu32 { continue }
+        if pdf_winansi_code(c) == 0 && pdf_zapf_code(c) == 0 && c != 0x2192u32 { cnt += 1 }
     }
     cnt
+}
+
+fn pdf_zapf_literal(code: u64) -> str {
+    if code >= 32u64 && code <= 126u64 {
+        let out = std.bytes.Bytes.new()
+        out.push_byte(code.to_u8())
+        out.to_str() ?? ""
+    } else {
+        "\\${pdf_octal3(code)}"
+    }
+}
+
+priv fn pdf_text_ops(s: str, base_font: u64, size: u64) -> str {
+    if s.is_empty() { return "() Tj " }
+    let out = std.bytes.Bytes.new()
+    let normal = std.bytes.Bytes.new()
+    let zapf = std.bytes.Bytes.new()
+    let in_zapf = false
+    for c in s.chars() {
+        let code = pdf_zapf_code(c)
+        if code > 0 {
+            if normal.len() > 0 {
+                let nt = normal.to_str() ?? ""
+                out.push_str("(${pdf_literal_text(nt)}) Tj ")
+                normal.clear()
+            }
+            if !in_zapf {
+                out.push_str("/F5 ${size} Tf ")
+                in_zapf = true
+            }
+            zapf.push_str(pdf_zapf_literal(code))
+        } else {
+            if zapf.len() > 0 {
+                let zt = zapf.to_str() ?? ""
+                out.push_str("(${zt}) Tj ")
+                zapf.clear()
+            }
+            if in_zapf {
+                out.push_str("/F${base_font} ${size} Tf ")
+                in_zapf = false
+            }
+            if c == 0x2192u32 {
+                normal.push_str("->")
+            } else {
+                normal.push_str(pdf_char_utf8(c))
+            }
+        }
+    }
+    if zapf.len() > 0 {
+        let zt = zapf.to_str() ?? ""
+        out.push_str("(${zt}) Tj ")
+        zapf.clear()
+    }
+    if in_zapf {
+        out.push_str("/F${base_font} ${size} Tf ")
+        in_zapf = false
+    }
+    if normal.len() > 0 {
+        let nt = normal.to_str() ?? ""
+        out.push_str("(${pdf_literal_text(nt)}) Tj ")
+    }
+    out.to_str() ?? ""
+}
+
+/// Width in points of `text` at `size` pt for a PDF base font:
+/// 1 Helvetica, 2 Helvetica-Bold, 3 Helvetica-Oblique, 4 Courier.
+pub fn pdf_text_width(text: str, size: u64, font: u64) -> f64 {
+    if text.is_empty() { return 0.0 }
+    if font == 4 {
+        let count = 0u64
+        let units = 0u64
+        for c in text.chars() {
+            let zapf = pdf_zapf_code(c)
+            if zapf > 0 { units += pdf_zapf_width(zapf) } else { count += if c == 0x2192u32 { 2 } else { 1 } }
+        }
+        return size.to_f64() * (count * 600u64 + units).to_f64() / 1000.0
+    }
+    let regular: [u64; 256] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+        1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+        333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+        556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 0,
+        556, 0, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0,
+        0, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 0, 500, 667,
+        278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333,
+        400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611,
+        667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+        722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+        556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500,
+    ]
+    let bold: [u64; 256] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
+        975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
+        333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+        611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 0,
+        556, 0, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0,
+        0, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 0, 500, 667,
+        278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333,
+        400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611,
+        722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+        722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+        556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278,
+        611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556,
+    ]
+    let units = 0u64
+    for c in text.chars() {
+        let zapf = pdf_zapf_code(c)
+        if zapf > 0 { units += pdf_zapf_width(zapf); continue }
+        if c == 0x2192u32 { units += 917; continue }
+        let code = pdf_winansi_code(c)
+        let ix = if code == 0 { 63u64 } else { code }
+        if font == 2 { units += bold[ix] } else { units += regular[ix] }
+    }
+    size.to_f64() * units.to_f64() / 1000.0
+}
+
+fn pdf_ink_color(fmt: WFmt) -> u32 {
+    if fmt.rev == "del" || fmt.rev == "ins" { 0x0646A2u32 } else { parse_hex_color(fmt.color) }
+}
+
+/// Draws the rule that marks tracked text: through a deletion, under an insertion.
+fn pdf_rev_rules(mut buf: std.bytes.Bytes, x: f64, y: f64, w: f64, size: f64, rev: str) {
+    if rev == "del" { pdf_rule(mut buf, x, y, w, 0.26 * size, 0.05 * size, 0x0646A2u32) }
+    else if rev == "ins" { pdf_rule(mut buf, x, y, w, -0.1 * size, 0.05 * size, 0x0646A2u32) }
+}
+
+/// Draws underlines and tracked-change rules for every styled run on a line.
+fn pdf_run_line_marks(mut buf: std.bytes.Bytes, p: WPara, line: str, start: u64, x0: f64, y: f64) {
+    let x = x0
+    let (runs, _end) = pdf_line_runs(p, line, start)
+    for run in runs {
+        let sz = pdf_size(run.fmt.size_pt)
+        let w = pdf_text_width(line[run.from..run.to], sz, pdf_font(p, run.fmt))
+        if run.fmt.underline { pdf_rule(mut buf, x, y, w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), pdf_ink_color(run.fmt)) }
+        pdf_rev_rules(mut buf, x, y, w, sz.to_f64(), run.fmt.rev)
+        x += w
+    }
+}
+
+/// Width in points of a styled run line starting at paragraph offset `start`.
+fn pdf_run_line_width(p: WPara, line: str, start: u64) -> f64 {
+    let total = 0.0
+    let (runs, _end) = pdf_line_runs(p, line, start)
+    for run in runs { total += pdf_text_width(line[run.from..run.to], pdf_size(run.fmt.size_pt), pdf_font(p, run.fmt)) }
+    total
+}
+
+/// Printable view of a paragraph: hidden ranges are removed from the text and
+/// the remaining spans are shifted to match. `hidden` is true when no visible
+/// text remains.
+fn pdf_printable_para(p: WPara) -> WPara {
+    if p.text.is_empty() {
+        let out = p.clone()
+        out.hidden = p.hidden
+        return out
+    }
+    let buf = std.bytes.Bytes.new()
+    let segs: Vec<WSpan> = []
+    for seg in para_segments(p, 0, p.text.len()) {
+        if seg.fmt.hidden { continue }
+        let from = buf.len()
+        buf.push_str(p.text[seg.from..seg.to])
+        segs.push(WSpan { from, to: buf.len(), fmt: seg.fmt.clone() })
+    }
+    if segs.len() == 0 {
+        let out = p.clone()
+        out.text = ""
+        out.spans = []
+        out.hidden = true
+        return out
+    }
+    let out = p.clone()
+    out.text = buf.to_str() ?? ""
+    out.spans = []
+    if p.hidden { para_set_fmt(mut out, segs[0].fmt) }
+    para_set_segments(mut out, segs)
+    out
 }
 
 /// Counts unsupported characters across every string the PDF writer emits.
 pub fn pdf_doc_unsupported(doc: WriterDoc) -> u64 {
     let cnt = 0u64
-    for p in doc.paragraphs {
+    for raw_p in doc.paragraphs {
+        let p = pdf_printable_para(raw_p)
+        if p.hidden { continue }
         cnt += pdf_unsupported_chars(p.text)
         if para_is_table(p) {
             for c in p.table.cells { cnt += pdf_unsupported_chars(c.text) }
@@ -71,7 +308,9 @@ fn pdf_literal_text(s: str) -> str {
     let ch_rp: u32 = ')'
     let ch_bs: u32 = '\\'
     for c in s.chars() {
-        if c == ch_lp { out.push_str("\\(") }
+        if c == 0x00ADu32 { continue }
+        if c == 0x2011u32 { out.push_byte('-') }
+        else if c == ch_lp { out.push_str("\\(") }
         else if c == ch_rp { out.push_str("\\)") }
         else if c == ch_bs { out.push_str("\\\\") }
         else if c >= 32u32 && c <= 126u32 { out.push_byte(c.to_u8()) }
@@ -101,45 +340,61 @@ priv struct PdfTextLine {
     gap_after: f64 = 4.0
 }
 
-fn pdf_table_stream(mut page_buf: std.bytes.Bytes, t: WTable, x0: f64, mut y: f64, width: f64, bottom: f64, start_row: u64) -> (f64, u64) {
+fn pdf_table_stream(mut page_buf: std.bytes.Bytes, t: WTable, x0: f64, mut y: f64, width: f64, bottom: f64, start_row: u64, start_line: u64, mut row_lines: Vec<Vec<str>>) -> (f64, u64, u64) {
     let cols = if t.cols < 1 { 1u64 } else { t.cols }
     let col_w = width / cols.to_f64()
     let line_h = 11.0
     let r = start_row
+    let line_off = start_line
     loop {
-        if r >= t.rows { return (y - 6.0, t.rows) }
-        let row_lines: Vec<Vec<str>> = []
-        let n_lines: u64 = 1
-        for c in 0..cols {
+        if r >= t.rows { return (y - 6.0, t.rows, 0u64) }
+        // A row that continues on the next page keeps its wrapped lines.
+        for c in row_lines.len()..cols {
             let ix = r * cols + c
             let cell = if ix < t.cells.len() { t.cells[ix].clone() } else { WCell { text: "" } }
             let is_head = t.header && r == 0
             let font = if is_head || cell.bold { 2u64 } else { 1u64 }
             let wrapped = wrap_para_words(cell.text, 9, font, col_w - 8.0)
-            if wrapped.len() > n_lines { n_lines = wrapped.len() }
             row_lines.push(wrapped)
         }
-        let row_h = 9.0 + n_lines.to_f64() * line_h
-        if y - row_h < bottom { return (y, r) }
+        let n_lines: u64 = 1
+        for lines in row_lines { if lines.len() > n_lines { n_lines = lines.len() } }
+        let left_lines = if line_off < n_lines { n_lines - line_off } else { 0u64 }
+        if left_lines == 0 {
+            line_off = 0
+            row_lines.clear()
+            r += 1
+            continue
+        }
+        let avail = y - bottom - 9.0
+        let fit = if avail < line_h { 0u64 } else { ((avail + 0.001) / line_h).to_u64() }
+        if fit == 0 { return (y, r, line_off) }
+        let take = if left_lines < fit { left_lines } else { fit }
+        let chunk_h = 9.0 + take.to_f64() * line_h
         for c in 0..cols {
             let cx = x0 + c.to_f64() * col_w
             let is_head = t.header && r == 0
             let ix = r * cols + c
             let bold = if ix < t.cells.len() { t.cells[ix].bold } else { false }
             let font = if is_head || bold { 2u64 } else { 1u64 }
-            if is_head { page_buf.push_str("0.69 0.12 0.18 rg ${format_decimal(cx, 1, true)} ${format_decimal(y - row_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(row_h, 1, true)} re f
+            if is_head { page_buf.push_str("0.69 0.12 0.18 rg ${format_decimal(cx, 1, true)} ${format_decimal(y - chunk_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(chunk_h, 1, true)} re f
 ") }
-            page_buf.push_str("0.79 0.8 0.86 RG 0.7 w ${format_decimal(cx, 1, true)} ${format_decimal(y - row_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(row_h, 1, true)} re S
+            page_buf.push_str("0.79 0.8 0.86 RG 0.7 w ${format_decimal(cx, 1, true)} ${format_decimal(y - chunk_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(chunk_h, 1, true)} re S
 ")
             let col = if is_head { "1 1 1" } else { "0.12 0.12 0.16" }
             let lines = row_lines[c]
-            for li in 0..lines.len() {
+            let shown = if lines.len() > line_off + take { take } else { if lines.len() > line_off { lines.len() - line_off } else { 0u64 } }
+            for li in 0..shown {
                 let ty = y - 4.0 - (li + 1).to_f64() * line_h + 3.0
-                page_buf.push_str("BT /F${font} 9 Tf ${col} rg 1 0 0 1 ${format_decimal(cx + 4.0, 1, true)} ${format_decimal(ty, 1, true)} Tm (${pdf_literal_text(lines[li])}) Tj ET
+                let ops = pdf_text_ops(lines[line_off + li], font, 9)
+                page_buf.push_str("BT /F${font} 9 Tf ${col} rg 1 0 0 1 ${format_decimal(cx + 4.0, 1, true)} ${format_decimal(ty, 1, true)} Tm ${ops}ET
 ")
             }
         }
-        y -= row_h
+        y -= chunk_h
+        if take < left_lines { return (y, r, line_off + take) }
+        line_off = 0
+        row_lines.clear()
         r += 1
     }
 }
@@ -149,28 +404,39 @@ fn estimate_char_w(size: u64, font: u64) -> f64 {
     size.to_f64() * factor
 }
 
+/// Breaks text into lines. A soft hyphen is only shown, as "-", where a line breaks at it.
 fn wrap_para_words(text: str, size: u64, font: u64, max_width: f64) -> Vec<str> {
     let lines: Vec<str> = []
-    let t = text.trim()
-    if t.is_empty() { lines.push(""); return lines }
     let char_w = estimate_char_w(size, font)
     let max_chars = (max_width / char_w).to_u64()
     let budget = if max_chars < 8 { 8u64 } else { max_chars }
-    let cur = ""
-    for w in t.split(" ") {
-        let word = w.trim()
-        if word.is_empty() { continue }
-        if cur.is_empty() {
-            cur = word.clone()
-        } else if cur.len() + 1 + word.len() <= budget {
-            cur.push(" ")
-            cur.push(word)
-        } else {
-            lines.push(cur.clone())
-            cur = word.clone()
+    for seg in text.replace("\u{000C}", "\n").split("\n") {
+        let cur = ""
+        for w in seg.trim().split(" ") {
+            let word = w.trim().replace("\u{00AD}", "")
+            if word.is_empty() { continue }
+            if cur.is_empty() && word.len() <= budget { cur = word.clone(); continue }
+            if !cur.is_empty() && cur.len() + 1 + word.len() <= budget {
+                cur.push(" ")
+                cur.push(word)
+                continue
+            }
+            let parts = w.trim().split("\u{00AD}")
+            for pi in 0..parts.len() {
+                let gap = if pi == 0 && !cur.is_empty() { " " } else { "" }
+                let tail: u64 = if pi + 1 < parts.len() { 1 } else { 0 }
+                if !cur.is_empty() && cur.len() + gap.len() + parts[pi].len() + tail > budget {
+                    if pi > 0 { cur.push("-") }
+                    lines.push(cur.clone())
+                    cur = parts[pi].clone()
+                } else {
+                    cur.push(gap)
+                    cur.push(parts[pi])
+                }
+            }
         }
+        lines.push(cur.clone())
     }
-    if !cur.is_empty() { lines.push(cur.clone()) }
     lines
 }
 
@@ -181,6 +447,13 @@ priv fn rgb_pdf_tuple(rgb: u32) -> str {
     "${format_decimal(r, 3, true)} ${format_decimal(g, 3, true)} ${format_decimal(b, 3, true)}"
 }
 
+/// Draws one horizontal rule along a text run at `y + offset` in the page stream.
+fn pdf_rule(mut buf: std.bytes.Bytes, x: f64, y: f64, width: f64, offset: f64, thickness: f64, color: u32) {
+    if width <= 0.0 { return }
+    let ly = y + offset
+    buf.push_str("${rgb_pdf_tuple(color)} RG ${format_decimal(thickness, 2, true)} w ${format_decimal(x, 1, true)} ${format_decimal(ly, 1, true)} m ${format_decimal(x + width, 1, true)} ${format_decimal(ly, 1, true)} l S\n")
+}
+
 fn pdf_font(p: WPara, fmt: WFmt) -> u64 {
     if p.style == "Code" { 4 } else if fmt.bold { 2 } else if fmt.italic { 3 } else { 1 }
 }
@@ -189,35 +462,60 @@ fn pdf_size(pt: u64) -> u64 { if pt < 8 { 8 } else if pt > 48 { 48 } else { pt }
 
 fn pdf_blank(b: u8) -> bool { b == ' ' || b == '\n' || b == '\t' || b == '\r' }
 
+fn pdf_skip_soft(text: str, from: u64) -> u64 {
+    let at = from
+    while at + 1 < text.len() && text.byte(at) == 0xC2u8 && text.byte(at + 1) == 0xADu8 { at += 2 }
+    at
+}
+
+fn pdf_skip_blank(text: str, from: u64) -> u64 {
+    let at = pdf_skip_soft(text, from)
+    while at < text.len() && pdf_blank(text.byte(at)) { at = pdf_skip_soft(text, at + 1) }
+    at
+}
+
+/// Runs of one format on a wrapped line, and the paragraph offset after the line.
+/// The line has single spaces and no soft hyphens, the paragraph text may have both.
+fn pdf_line_runs(p: WPara, line: str, start: u64) -> (Vec<WSpan>, u64) {
+    let runs: Vec<WSpan> = []
+    let at = start
+    let i: u64 = 0
+    while i < line.len() {
+        let next = i + 1
+        while next < line.len() && line.floor_char_boundary(next) != next { next += 1 }
+        let after = pdf_skip_soft(p.text, at)
+        let broke_here = after > at && next == line.len() && line.byte(i) == '-' && !(after < p.text.len() && p.text.byte(after) == '-')
+        if !broke_here { at = after }
+        let fmt = para_fmt_at(p, at + 1)
+        let last = runs.len()
+        if last > 0 && runs[last - 1].fmt == fmt { runs[last - 1].to = next } else { runs.push(WSpan { from: i, to: next, fmt: fmt }) }
+        if broke_here { at = after }
+        else if line.byte(i) == ' ' { at = pdf_skip_blank(p.text, at) }
+        else { at += next - i }
+        i = next
+    }
+    (runs, at)
+}
+
 pub fn pdf_run_line(p: WPara, line: str, start: u64) -> Vec<u8> {
     let out = std.bytes.Bytes.new()
-    let at = start
-    let done: u64 = 0
-    while done < line.len() {
-        let fmt = para_fmt_at(p, at + 1)
-        let from = done
-        while done < line.len() && para_fmt_at(p, at + 1) == fmt {
-            if line.byte(done) == ' ' { while at < p.text.len() && pdf_blank(p.text.byte(at)) { at += 1 } } else { at += 1 }
-            done += 1
-        }
-        done = line.floor_char_boundary(done)
-        out.push_str("/F${pdf_font(p, fmt)} ${pdf_size(fmt.size_pt)} Tf ${rgb_pdf_tuple(parse_hex_color(fmt.color))} rg (${pdf_literal_text(line[from..done])}) Tj ")
+    let (runs, _end) = pdf_line_runs(p, line, start)
+    for run in runs {
+        let base_font = pdf_font(p, run.fmt)
+        let sz = pdf_size(run.fmt.size_pt)
+        out.push_str("/F${base_font} ${sz} Tf ${rgb_pdf_tuple(pdf_ink_color(run.fmt))} rg ")
+        out.push_str(pdf_text_ops(line[run.from..run.to], base_font, sz))
     }
     out.into_vec()
 }
 
 fn pdf_line_start(p: WPara, from: u64) -> u64 {
-    let at = from
-    while at < p.text.len() && pdf_blank(p.text.byte(at)) { at += 1 }
-    at
+    pdf_skip_blank(p.text, from)
 }
 
 fn pdf_line_end(p: WPara, line: str, from: u64) -> u64 {
-    let at = from
-    for i in 0..line.len() {
-        if line.byte(i) == ' ' { while at < p.text.len() && pdf_blank(p.text.byte(at)) { at += 1 } } else { at += 1 }
-    }
-    at
+    let (_runs, end) = pdf_line_runs(p, line, from)
+    end
 }
 
 fn write_obj(mut out: std.bytes.Bytes, obj_num: u64, body: str) {
@@ -250,61 +548,119 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
     let num_counter: u64 = 0
     let marks: Vec<(str, u64, f64)> = []
 
-    for p in doc.paragraphs {
+    for raw_p in doc.paragraphs {
+        let p = pdf_printable_para(raw_p)
+        if p.hidden { continue }
         if para_is_table(p) {
             let mut_row = 0u64
+            let mut_line = 0u64
+            let row_lines: Vec<Vec<str>> = []
             loop {
                 if mut_row >= p.table.rows { break }
-                if y - 20.0 < 62.0 {
+                let (ny, nr, nl) = pdf_table_stream(mut page_buf, p.table, margin_x, mut y, content_w, 62.0, mut_row, mut_line, mut row_lines)
+                if nr == mut_row && nl == mut_line {
+                    if page_buf.len() == 0 { break }
                     pages.push(page_buf.to_str() ?? "")
                     page_buf = std.bytes.Bytes.new()
                     y = page_h - margin_x
+                } else {
+                    y = ny
+                    mut_row = nr
+                    mut_line = nl
                 }
-                let (ny, nr) = pdf_table_stream(mut page_buf, p.table, margin_x, mut y, content_w, 62.0, mut_row)
-                y = ny
-                if nr == mut_row { break }
-                mut_row = nr
             }
             y -= 8.0
             continue
         }
+        if p.page_break_before {
+            let at_top_empty = page_buf.len() == 0 && y >= page_h - margin_x - 0.01
+            if !at_top_empty {
+                pages.push(page_buf.to_str() ?? "")
+                page_buf = std.bytes.Bytes.new()
+                y = page_h - margin_x
+            }
+        }
         let font = pdf_font(p, para_fmt(p))
         let sz = pdf_size(p.size_pt)
-        let read: u64 = 0
         let is_bullet = p.list_kind == "bullet"
         let is_num = p.list_kind == "number"
         if is_num { num_counter += 1 } else { num_counter = 0 }
         let prefix = if is_bullet { "- " } else if is_num { "${num_counter}. " } else { "" }
         let indent: u64 = if is_bullet || is_num { 18u64 } else { 0u64 }
         let max_w = content_w - indent.to_f64()
-        let wrapped = wrap_para_words(p.text, sz, font, max_w)
         let line_h = sz.to_f64() * 1.28
-        for wi in 0..wrapped.len() {
-            if y - line_h < 62.0 {
+        let outline_title = writer_line_text(p.text).trim().clone()
+        let segs = p.text.split("\u{000C}")
+        let has_breaks = segs.len() > 1
+        let drop_spacing = has_breaks && segs[segs.len() - 1].is_empty()
+        let marker_done = false
+        let shell = WPara { style: p.style.clone() }
+        para_set_fmt(mut shell, para_fmt(p))
+        let seg_offset: u64 = 0
+        for si in 0..segs.len() {
+            let seg_text = segs[si]
+            let seg_from = seg_offset
+            let seg_to = seg_from + seg_text.len()
+            seg_offset = seg_to + 1u64
+            if !(has_breaks && seg_text.is_empty()) {
+                let sp = shell.clone()
+                sp.text = seg_text.clone()
+                for run in para_segments(p, seg_from, seg_to) { sp.spans.push(WSpan { from: run.from - seg_from, to: run.to - seg_from, fmt: run.fmt.clone() }) }
+                let wrapped = wrap_para_words(sp.text, sz, font, max_w)
+                let read: u64 = 0
+                for wi in 0..wrapped.len() {
+                    if y - line_h < 62.0 {
+                        pages.push(page_buf.to_str() ?? "")
+                        page_buf = std.bytes.Bytes.new()
+                        y = page_h - margin_x
+                    }
+                    let raw_line = wrapped[wi]
+                    let line_text = if !marker_done { "${prefix}${raw_line}" } else { raw_line.clone() }
+                    let first = !marker_done && !prefix.is_empty()
+                    let start_at: u64 = 0
+                    let line_w = if p.spans.is_empty() {
+                        pdf_text_width(line_text, sz, font)
+                    } else {
+                        start_at = pdf_line_start(sp, read)
+                        read = pdf_line_end(sp, raw_line, start_at)
+                        pdf_run_line_width(sp, raw_line, start_at) + if first { pdf_text_width(prefix, sz, 1) } else { 0.0 }
+                    }
+                    let free_w = max_w - line_w
+                    let x_place = margin_x + indent.to_f64() + if p.align == "center" { free_w / 2.0 } else if p.align == "right" { free_w } else { 0.0 }
+                    let x_line = if x_place < margin_x { margin_x } else { x_place }
+                    let xs = format_decimal(x_line, 1, true)
+                    let ys = format_decimal(y, 1, true)
+                    let ink = pdf_ink_color(para_fmt(p))
+                    let col = rgb_pdf_tuple(ink)
+                    if p.spans.is_empty() {
+                        let ops = pdf_text_ops(line_text, font, sz)
+                        page_buf.push_str("BT /F${font} ${sz} Tf ${col} rg 1 0 0 1 ${xs} ${ys} Tm ${ops}ET\n")
+                        let text_w = pdf_text_width(raw_line, sz, font)
+                        let text_x = x_line + line_w - text_w
+                        if p.underline { pdf_rule(mut page_buf, text_x, y, text_w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), ink) }
+                        pdf_rev_rules(mut page_buf, text_x, y, text_w, sz.to_f64(), p.rev)
+                    } else {
+                        let mark = if first { "/F1 ${sz} Tf ${col} rg (${prefix}) Tj " } else { "" }
+                        let runs = std.text.from_utf8_lossy(pdf_run_line(sp, raw_line, start_at).view_of())
+                        page_buf.push_str("BT 1 0 0 1 ${xs} ${ys} Tm ${mark}${runs}ET\n")
+                        pdf_run_line_marks(mut page_buf, sp, raw_line, start_at, if first { x_line + pdf_text_width(prefix, sz, 1) } else { x_line }, y)
+                    }
+                    if !marker_done && (p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2") && !p.text.trim().is_empty() {
+                        marks.push((outline_title.clone(), pages.len(), y))
+                    }
+                    marker_done = true
+                    y -= line_h
+                }
+            }
+            if si + 1 < segs.len() {
                 pages.push(page_buf.to_str() ?? "")
                 page_buf = std.bytes.Bytes.new()
                 y = page_h - margin_x
             }
-            let raw_line = wrapped[wi]
-            let line_text = if wi == 0 { "${prefix}${raw_line}" } else { raw_line }
-            let xs = format_decimal(margin_x + indent.to_f64(), 1, true)
-            let ys = format_decimal(y, 1, true)
-            let col = rgb_pdf_tuple(parse_hex_color(p.color))
-            if p.spans.is_empty() {
-                page_buf.push_str("BT /F${font} ${sz} Tf ${col} rg 1 0 0 1 ${xs} ${ys} Tm (${pdf_literal_text(line_text)}) Tj ET\n")
-            } else {
-                let start = pdf_line_start(p, read)
-                read = pdf_line_end(p, raw_line, start)
-                let mark = if wi == 0 && !prefix.is_empty() { "/F1 ${sz} Tf ${col} rg (${prefix}) Tj " } else { "" }
-                let runs = std.text.from_utf8_lossy(pdf_run_line(p, raw_line, start).view_of())
-                page_buf.push_str("BT 1 0 0 1 ${xs} ${ys} Tm ${mark}${runs}ET\n")
-            }
-            if wi == 0 && (p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2") && !p.text.trim().is_empty() {
-                marks.push((p.text.trim().clone(), pages.len(), y))
-            }
-            y -= line_h
         }
-        y -= if p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2" { 10.0 } else { 5.0 }
+        if !drop_spacing {
+            y -= if p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2" { 10.0 } else { 5.0 }
+        }
     }
     if doc.footnotes.len() > 0 || doc.citations.len() > 0 {
         if y - 30.0 < 62.0 {
@@ -319,7 +675,8 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
         for i in 0..doc.footnotes.len() {
             let line = "${i + 1}. ${doc.footnotes[i]}"
             let ys = format_decimal(y, 1, true)
-            page_buf.push_str("BT /F1 9 Tf 0.4 0.4 0.45 rg 1 0 0 1 56 ${ys} Tm (${pdf_literal_text(line)}) Tj ET
+            let ops = pdf_text_ops(line, 1, 9)
+            page_buf.push_str("BT /F1 9 Tf 0.4 0.4 0.45 rg 1 0 0 1 56 ${ys} Tm ${ops}ET
 ")
             y -= 12.0
         }
@@ -331,7 +688,8 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
             for i in 0..doc.citations.len() {
                 let line = "[${i + 1}] ${doc.citations[i]}"
                 let ys = format_decimal(y, 1, true)
-                page_buf.push_str("BT /F1 9 Tf 0.4 0.4 0.45 rg 1 0 0 1 56 ${ys} Tm (${pdf_literal_text(line)}) Tj ET
+                let ops = pdf_text_ops(line, 1, 9)
+                page_buf.push_str("BT /F1 9 Tf 0.4 0.4 0.45 rg 1 0 0 1 56 ${ys} Tm ${ops}ET
 ")
                 y -= 12.0
             }
@@ -356,8 +714,8 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
     out.push_byte('\n')
 
     let has_outline = marks.len() > 0
-    let outline_root = 7 + 2 * num_pages
-    let total_objs = 6 + 2 * num_pages + if has_outline { 1 + marks.len() } else { 0 }
+    let outline_root = 8 + 2 * num_pages
+    let total_objs = 7 + 2 * num_pages + if has_outline { 1 + marks.len() } else { 0 }
     let offsets: Vec<u64> = []
 
     // Obj 1: Catalog
@@ -368,11 +726,11 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
     let kids = std.bytes.Bytes.new()
     for i in 0..num_pages {
         if i > 0 { kids.push_str(" ") }
-        kids.push_str("${7 + i} 0 R")
+        kids.push_str("${8 + i} 0 R")
     }
     offsets.push(out.len())
     write_obj(mut out, 2, "<< /Type /Pages /Count ${num_pages} /Kids [${kids.to_str() ?? ""}] >>")
-    // Fonts 3..6
+    // Fonts 3..7
     offsets.push(out.len())
     write_obj(mut out, 3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
     offsets.push(out.len())
@@ -381,15 +739,17 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
     write_obj(mut out, 5, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>")
     offsets.push(out.len())
     write_obj(mut out, 6, "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>")
+    offsets.push(out.len())
+    write_obj(mut out, 7, "<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>")
 
     for i in 0..num_pages {
-        let pid = 7 + i
-        let cid = 7 + num_pages + i
+        let pid = 8 + i
+        let cid = 8 + num_pages + i
         offsets.push(out.len())
-        write_obj(mut out, pid, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents ${cid} 0 R >>")
+        write_obj(mut out, pid, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R /F5 7 0 R >> >> /Contents ${cid} 0 R >>")
     }
     for i in 0..num_pages {
-        let cid = 7 + num_pages + i
+        let cid = 8 + num_pages + i
         let data_b = std.bytes.of_str(final_pages[i])
         offsets.push(out.len())
         out.push_u64(cid)
@@ -407,7 +767,7 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
             let prev = if i > 0 { " /Prev ${oid - 1} 0 R" } else { "" }
             let next = if i + 1 < marks.len() { " /Next ${oid + 1} 0 R" } else { "" }
             offsets.push(out.len())
-            write_obj(mut out, oid, "<< /Title (${pdf_literal_text(title)}) /Parent ${outline_root} 0 R${prev}${next} /Dest [${7 + pg} 0 R /XYZ 56 ${format_decimal(my, 1, true)} 0] >>")
+            write_obj(mut out, oid, "<< /Title (${pdf_literal_text(title)}) /Parent ${outline_root} 0 R${prev}${next} /Dest [${8 + pg} 0 R /XYZ 56 ${format_decimal(my, 1, true)} 0] >>")
         }
     }
 

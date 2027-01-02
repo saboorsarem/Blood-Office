@@ -55,12 +55,14 @@ pub struct WPara {
     pub strike: bool = false
     pub vert: str = ""
     pub highlight: str = ""
+    pub hidden: bool = false
     pub indent_left: i64 = 0
     pub indent_right: i64 = 0
     pub indent_first: i64 = 0
     pub line: u64 = 0
     /// Tracked-changes state for this paragraph: "" (normal), "ins", "del".
     pub rev: str = ""
+    pub page_break_before: bool = false
     pub orig_xml: str = ""
     pub orig_key: str = ""
     pub spans: Vec<WSpan> = []
@@ -78,6 +80,7 @@ pub fn para_fingerprint(p: WPara) -> str {
     out.push_str(if p.bold { "1" } else { "0" })
     out.push_str(if p.italic { "1" } else { "0" })
     out.push_str(if p.underline { "1" } else { "0" })
+    if p.hidden { out.push_str("hidden") }
     out.push_str("\u{1}")
     out.push_str("${p.size_pt}")
     out.push_str("\u{1}")
@@ -97,7 +100,9 @@ pub fn para_fingerprint(p: WPara) -> str {
     out.push_str("\u{1}")
     out.push_str(p.rev)
     out.push_str("\u{1}")
-    for span in p.spans { out.push_str("${span.from}-${span.to}:${span.fmt.bold}${span.fmt.italic}${span.fmt.underline}${span.fmt.strike}${span.fmt.size_pt}/${span.fmt.color}/${span.fmt.highlight}/${span.fmt.font}/${span.fmt.vert}\u{1}") }
+    // Newer fields count only when set, so keys in saved .bdoc files still match.
+    if p.page_break_before { out.push_str("page\u{1}") }
+    for span in p.spans { out.push_str("${span.from}-${span.to}:${span.fmt.bold}${span.fmt.italic}${span.fmt.underline}${span.fmt.strike}${if span.fmt.hidden { "hidden" } else { "" }}${span.fmt.size_pt}/${span.fmt.color}/${span.fmt.highlight}/${span.fmt.font}/${span.fmt.vert}${if span.fmt.rev == "" { "" } else { "/${span.fmt.rev}" }}\u{1}") }
     out.push_str(p.text)
     if para_is_table(p) {
         out.push_str("\u{2}")
@@ -230,10 +235,18 @@ pub fn table_with_cols(t: WTable, cols: u64) -> WTable {
 }
 
 pub fn table_from_grid(move rows: Vec<Vec<WCell>>, header: bool) -> WTable {
-    let cols = if rows.len() == 0 { 0u64 } else { rows[0].len() }
+    let cols: u64 = 0
+    for i in 0..rows.len() {
+        let n = rows[i].len()
+        if n > cols { cols = n }
+    }
     let cells: Vec<WCell> = []
     for row in rows {
+        let n = row.len()
         for cell in row { cells.push(cell.clone()) }
+        if n < cols {
+            for _i in n..cols { cells.push(WCell { text: "" }) }
+        }
     }
     WTable { rows: rows.len(), cols: cols, header: header, cells: cells }
 }
@@ -373,36 +386,41 @@ pub fn char_count(d: WriterDoc) -> u64 {
     total
 }
 
+pub fn writer_line_text(s: str) -> str {
+    s.replace("\u{000C}", "\n")
+}
+
 pub fn writer_plain_text(d: WriterDoc) -> str {
     let parts: Vec<str> = []
     for p in d.paragraphs {
         if para_is_table(p) {
             for r in 0..p.table.rows {
                 let row: Vec<str> = []
-                for c in 0..p.table.cols { row.push(table_cell_text(p.table, r, c)) }
+                for c in 0..p.table.cols { row.push(writer_line_text(table_cell_text(p.table, r, c))) }
                 parts.push(std.text.join(row, "\t"))
             }
             continue
         }
-        parts.push(p.text.clone())
+        parts.push(writer_line_text(p.text))
     }
     std.text.join(parts, "\n\n")
 }
 
 // Only backslashes running into a pipe are escape syntax; all others stay as written.
 fn md_cell_text(t: str) -> str {
+    let src = writer_line_text(t)
     let out = ""
     let from: u64 = 0
-    for i in 0..t.len() {
-        if t.byte(i) != '|' { continue }
+    for i in 0..src.len() {
+        if src.byte(i) != '|' { continue }
         let run = i
-        while run > from && t.byte(run - 1) == '\\' { run -= 1 }
-        out.push(t[from..i])
-        out.push(t[run..i])
+        while run > from && src.byte(run - 1) == '\\' { run -= 1 }
+        out.push(src[from..i])
+        out.push(src[run..i])
         out.push("\\|")
         from = i + 1
     }
-    out.push(t[from..t.len()])
+    out.push(src[from..src.len()])
     out.replace("\n", " ")
 }
 
@@ -423,16 +441,17 @@ fn table_markdown(t: WTable) -> str {
 
 fn para_markdown_line(p: WPara) -> str {
     if para_is_table(p) { return table_markdown(p.table) }
+    let text = writer_line_text(p.text)
     match p.style {
-        "Title" => "# ${p.text}"
-        "Heading 1" => "## ${p.text}"
-        "Heading 2" => "### ${p.text}"
-        "Heading 3" => "#### ${p.text}"
-        "Quote" => "> ${p.text}"
-        "Code" => "```\n${p.text}\n```"
+        "Title" => "# ${text}"
+        "Heading 1" => "## ${text}"
+        "Heading 2" => "### ${text}"
+        "Heading 3" => "#### ${text}"
+        "Quote" => "> ${text}"
+        "Code" => "```\n${text}\n```"
         _ => {
             let prefix = if p.list_kind == "bullet" { "- " } else if p.list_kind == "number" { "1. " } else { "" }
-            let body = if p.bold && p.italic { "***${p.text}***" } else if p.bold { "**${p.text}**" } else if p.italic { "*${p.text}*" } else { p.text.clone() }
+            let body = if p.bold && p.italic { "***${text}***" } else if p.bold { "**${text}**" } else if p.italic { "*${text}*" } else { text.clone() }
             "${prefix}${body}"
         }
     }
@@ -812,26 +831,24 @@ pub fn writer_merge_template(doc: WriterDoc, fields: Vec<str>, values: Vec<str>)
     WriterDoc { title: fill_fields(doc.title.clone(), fields, values), paragraphs: paras, ..doc.clone() }
 }
 
-/// Accept all tracked changes: drop deleted paragraphs, keep inserted ones as normal.
+/// Accept all tracked changes: drop deleted text, keep inserted text as normal.
 pub fn accept_revisions(doc: WriterDoc) -> WriterDoc {
     let out: Vec<WPara> = []
     for p in doc.paragraphs {
-        if p.rev == "del" { continue }
-        let q = p.clone()
-        q.rev = ""
-        out.push(q)
+        if rev_removes(p.rev) { continue }
+        out.push(para_settle_rev(p, true))
     }
+    if out.is_empty() { out.push(WPara {}) }
     WriterDoc { paragraphs: out, ..doc.clone() }
 }
 
-/// Reject all tracked changes: drop inserted paragraphs, keep deleted ones as normal.
+/// Reject all tracked changes: drop inserted text, keep deleted text as normal.
 pub fn reject_revisions(doc: WriterDoc) -> WriterDoc {
     let out: Vec<WPara> = []
     for p in doc.paragraphs {
-        if p.rev == "ins" { continue }
-        let q = p.clone()
-        q.rev = ""
-        out.push(q)
+        if rev_adds(p.rev) { continue }
+        out.push(para_settle_rev(p, false))
     }
+    if out.is_empty() { out.push(WPara {}) }
     WriterDoc { paragraphs: out, ..doc.clone() }
 }

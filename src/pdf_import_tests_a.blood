@@ -1,0 +1,218 @@
+namespace office
+
+priv fn docx_with_body(body: str) -> Vec<u8> fails { OError } {
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\"><w:body>${body}</w:body></w:document>"
+    let parts: Vec<ZipEntryText> = [
+        ZipEntryText { path: "[Content_Types].xml", text: "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>" }
+        ZipEntryText { path: "word/document.xml", text: xml }
+    ]
+    zip_write_text_entries(parts)?
+}
+
+test "docx ignores old tracked run and paragraph formatting" {
+    let body = "<w:p><w:pPr><w:jc w:val=\"right\"/><w:pPrChange w:id=\"1\" w:author=\"Old\"><w:pPr><w:jc w:val=\"center\"/></w:pPr></w:pPrChange></w:pPr><w:r><w:rPr><w:color w:val=\"000000\"/><w:sz w:val=\"24\"/><w:rPrChange w:id=\"2\" w:author=\"Old\"><w:rPr><w:b/><w:color w:val=\"FF0000\"/><w:sz w:val=\"60\"/></w:rPr></w:rPrChange></w:rPr><w:t>Current</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    let p = doc.paragraphs[0]
+    assert p.text == "Current"
+    assert p.align == "right"
+    assert !p.bold
+    assert p.color == "000000"
+    assert p.size_pt == 12u64
+}
+
+test "docx skipped change tags nest and empty tags skip nothing" {
+    let body = "<w:p><w:pPr><w:jc w:val=\"right\"/><w:pPrChange w:id=\"1\"><w:pPr><w:rPrChange w:id=\"2\"><w:rPr><w:b/></w:rPr></w:rPrChange><w:jc w:val=\"center\"/></w:pPr></w:pPrChange></w:pPr><w:r><w:rPr><w:rPrChange w:id=\"3\"/><w:color w:val=\"000000\"/><w:sz w:val=\"24\"/><w:rPrChange w:id=\"4\"><w:rPr><w:rPrChange w:id=\"5\"><w:rPr><w:b/></w:rPr></w:rPrChange><w:color w:val=\"FF0000\"/><w:sz w:val=\"60\"/></w:rPr></w:rPrChange></w:rPr><w:t>Nested</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    let p = doc.paragraphs[0]
+    assert p.text == "Nested"
+    assert p.align == "right"
+    assert !p.bold
+    assert p.color == "000000"
+    assert p.size_pt == 12u64
+}
+
+test "docx AlternateContent reads one supported choice" {
+    let body = "<w:p><mc:AlternateContent><mc:Choice Requires=\"w14 wps\"><w:r><w:t>Choice</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>Fallback</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "Choice"
+}
+
+test "docx AlternateContent falls back for unknown Requires" {
+    let body = "<w:p><mc:AlternateContent><mc:Choice Requires=\"wps unknown\"><w:r><w:t>Choice</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>Fallback</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "Fallback"
+    let body2 = "<w:p><mc:AlternateContent><mc:Choice Requires=\"foo\"><w:r><w:t>Bad</w:t></w:r></mc:Choice><mc:Choice Requires=\"wps\"><w:r><w:t>Second</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>Fallback</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p>"
+    let doc2 = import_docx(docx_with_body(body2)?)?
+    assert doc2.paragraphs[0].text == "Second"
+}
+
+test "docx AlternateContent nests and reads several in one paragraph" {
+    let body = "<w:p><mc:AlternateContent><mc:Choice Requires=\"wps\"><w:r><w:t>Outer</w:t></w:r><mc:AlternateContent><mc:Choice Requires=\"w14\"><w:r><w:t>Inner</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>BadInner</w:t></w:r></mc:Fallback></mc:AlternateContent></mc:Choice><mc:Fallback><w:r><w:t>BadOuter</w:t></w:r></mc:Fallback></mc:AlternateContent><mc:AlternateContent><mc:Choice Requires=\"a14\"><w:r><w:t>Two</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>BadTwo</w:t></w:r></mc:Fallback></mc:AlternateContent><w:r><w:t>After</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "OuterInnerTwoAfter"
+}
+
+test "docx text box keeps text around it in one paragraph" {
+    let body = "<w:p><w:pPr><w:jc w:val=\"right\"/><w:ind w:left=\"720\"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val=\"000000\"/><w:sz w:val=\"24\"/></w:rPr><w:t>HOST</w:t></w:r><w:r><w:drawing><w:txbxContent><w:p><w:pPr><w:pStyle w:val=\"Heading1\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"2\"/></w:numPr><w:jc w:val=\"center\"/><w:ind w:left=\"999\"/></w:pPr><w:r><w:rPr><w:i/></w:rPr><w:t>INBOX</w:t></w:r></w:p></w:txbxContent></w:drawing></w:r><w:r><w:rPr><w:b/><w:color w:val=\"FF0000\"/><w:sz w:val=\"20\"/></w:rPr><w:t>TAIL</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    let p = doc.paragraphs[0]
+    assert p.text == "HOST\nINBOX\nTAIL"
+    assert p.align == "right"
+    assert p.style == "Normal"
+    assert p.list_kind == "none"
+    assert p.indent_left == 720
+    let head = para_fmt_at(p, 1)
+    assert head.bold && head.color == "000000" && head.size_pt == 12u64
+    let tail = para_fmt_at(p, 12)
+    assert tail.bold && tail.color == "FF0000" && tail.size_pt == 10u64
+}
+
+test "docx text box with two paragraphs joins lines" {
+    let body = "<w:p><w:r><w:t>Start</w:t></w:r><w:txbxContent><w:p><w:r><w:t>One</w:t></w:r></w:p><w:p><w:r><w:t>Two</w:t></w:r></w:p></w:txbxContent><w:r><w:t>End</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "Start\nOne\nTwo\nEnd"
+    let body2 = "<w:p><w:txbxContent><w:p><w:r><w:t>Only</w:t></w:r></w:p></w:txbxContent></w:p>"
+    let doc2 = import_docx(docx_with_body(body2)?)?
+    assert doc2.paragraphs.len() == 1
+    assert doc2.paragraphs[0].text == "Only"
+    let body3 = "<w:p><w:r><w:t>Before</w:t></w:r><w:txbxContent><w:p/><w:p><w:r><w:t>A</w:t></w:r></w:p></w:txbxContent><w:r><w:t>After</w:t></w:r></w:p>"
+    let doc3 = import_docx(docx_with_body(body3)?)?
+    assert doc3.paragraphs.len() == 1
+    assert doc3.paragraphs[0].text == "Before\nA\nAfter"
+    let body4 = "<w:p><w:r><w:t>Before</w:t></w:r><w:txbxContent><w:p><w:r><w:t>Box</w:t></w:r></w:p></w:txbxContent></w:p>"
+    let doc4 = import_docx(docx_with_body(body4)?)?
+    assert doc4.paragraphs.len() == 1
+    assert doc4.paragraphs[0].text == "Before\nBox"
+}
+
+test "docx text box inside table cell keeps all text" {
+    let body = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>HOST</w:t></w:r><w:txbxContent><w:p><w:r><w:t>INBOX</w:t></w:r></w:p></w:txbxContent><w:r><w:t>TAIL</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert para_is_table(doc.paragraphs[0])
+    assert table_cell_text(doc.paragraphs[0].table, 0, 0) == "HOST\nINBOX\nTAIL"
+}
+
+test "docx table inside text box stays in paragraph" {
+    let body = "<w:p><w:r><w:t>HOST</w:t></w:r><w:txbxContent><w:tbl><w:tr><w:tc><w:p><w:r><w:t>CELL1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>CELL2</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:txbxContent><w:r><w:t>TAIL</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert !para_is_table(doc.paragraphs[0])
+    assert doc.paragraphs[0].text == "HOST\nCELL1\nCELL2\nTAIL"
+}
+
+test "docx text box unedited resave keeps document xml" {
+    let body = "<w:p><w:r><w:t>HOST</w:t></w:r><w:txbxContent><w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:t>INBOX</w:t></w:r></w:p></w:txbxContent><w:r><w:t>TAIL</w:t></w:r></w:p>"
+    let src = docx_with_body(body)?
+    let back = import_docx(src)?
+    assert back.paragraphs.len() == 1
+    assert back.paragraphs[0].text == "HOST\nINBOX\nTAIL"
+    let again = export_docx(back)?
+    let before = zip_read_text(zip.Archive.from_bytes(src)?, "word/document.xml")
+    let after = zip_read_text(zip.Archive.from_bytes(again)?, "word/document.xml")
+    assert before == after
+    assert again == src
+}
+
+test "docx text box unbalanced tags do not trap" {
+    let body = "<w:p><w:r><w:t>Outer</w:t></w:r></w:p></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 2
+    assert doc.paragraphs[0].text == "Outer"
+    assert doc.paragraphs[1].text == "Next"
+    let body2 = "<w:p><w:r><w:t>Outer</w:t></w:r><w:txbxContent><w:p><w:r><w:t>Deep</w:t></w:r></w:p></w:txbxContent></w:p></w:p></w:p>"
+    let doc2 = import_docx(docx_with_body(body2)?)?
+    assert doc2.paragraphs.len() >= 1
+    assert doc2.paragraphs[0].text == "Outer\nDeep"
+    let body3 = "<w:p><w:r><w:t>Open</w:t></w:r><w:txbxContent><w:p><w:r><w:t>Inner</w:t></w:r></w:p></w:txbxContent>"
+    assert docx_import_fails(body3)
+}
+
+test "docx sym maps wingdings and symbol to unicode" {
+    let body = "<w:p><w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/><w:sym w:font=\"Wingdings\" w:char=\"F0FB\"/><w:sym w:font=\"Wingdings\" w:char=\"F0FE\"/><w:sym w:font=\"Wingdings\" w:char=\"F0A8\"/><w:sym w:font=\"Wingdings\" w:char=\"F06F\"/><w:sym w:font=\"Wingdings\" w:char=\"F0FD\"/><w:sym w:font=\"Wingdings\" w:char=\"f0a7\"/><w:sym w:font=\"Wingdings\" w:char=\"F0D8\"/><w:sym w:font=\"Wingdings\" w:char=\"F0E0\"/><w:sym w:font=\"Symbol\" w:char=\"F0B7\"/><w:sym w:font=\"Wingdings\" w:char=\"F0AA\"/><w:sym w:font=\"Wingdings\" w:char=\"00A9\"/></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "\u{2713}\u{2717}\u{2611}\u{2610}\u{2610}\u{2612}\u{25AA}\u{27A2}\u{2192}\u{2022}\u{FFFD}\u{00A9}"
+}
+
+test "docx sym works in table cells" {
+    let body = "<w:tbl><w:tr><w:tc><w:p><w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FE\"/><w:t>OK</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:sym w:font=\"Wingdings\" w:char=\"F0A8\"/></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert para_is_table(doc.paragraphs[0])
+    assert table_cell_text(doc.paragraphs[0].table, 0, 0) == "\u{2611}OK"
+    assert table_cell_text(doc.paragraphs[0].table, 0, 1) == "\u{2610}"
+}
+
+test "pdf draws symbol glyphs with ZapfDingbats and reports them supported" {
+    let p = WPara { text: "A\u{2713}B" }
+    let line = std.text.from_utf8_lossy(pdf_run_line(p, p.text, 0).view_of())
+    assert line == "/F1 11 Tf 0.118 0.118 0.157 rg (A) Tj /F5 11 Tf (3) Tj /F1 11 Tf (B) Tj "
+    let heavy = WPara { text: "L\u{2714}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(heavy, heavy.text, 0).view_of()).contains("/F5 11 Tf (4) Tj /F1 11 Tf (R) Tj ")
+    let cross = WPara { text: "L\u{2717}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(cross, cross.text, 0).view_of()).contains("/F5 11 Tf (7) Tj /F1 11 Tf (R) Tj ")
+    let heavy_cross = WPara { text: "L\u{2718}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(heavy_cross, heavy_cross.text, 0).view_of()).contains("/F5 11 Tf (8) Tj /F1 11 Tf (R) Tj ")
+    let arrow_head = WPara { text: "L\u{27A2}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(arrow_head, arrow_head.text, 0).view_of()).contains("/F5 11 Tf (\\342) Tj /F1 11 Tf (R) Tj ")
+    let square = WPara { text: "L\u{25A0}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(square, square.text, 0).view_of()).contains("/F5 11 Tf (n) Tj /F1 11 Tf (R) Tj ")
+    let small_square = WPara { text: "L\u{25AA}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(small_square, small_square.text, 0).view_of()).contains("/F5 11 Tf (n) Tj /F1 11 Tf (R) Tj ")
+    let box = WPara { text: "L\u{2610}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(box, box.text, 0).view_of()).contains("/F5 11 Tf (o) Tj /F1 11 Tf (R) Tj ")
+    let box_check = WPara { text: "L\u{2611}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(box_check, box_check.text, 0).view_of()).contains("/F5 11 Tf (3) Tj /F1 11 Tf (R) Tj ")
+    let box_x = WPara { text: "L\u{2612}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(box_x, box_x.text, 0).view_of()).contains("/F5 11 Tf (7) Tj /F1 11 Tf (R) Tj ")
+    let arrow = WPara { text: "A\u{2192}B" }
+    let arrow_line = std.text.from_utf8_lossy(pdf_run_line(arrow, arrow.text, 0).view_of())
+    assert arrow_line == "/F1 11 Tf 0.118 0.118 0.157 rg (A->B) Tj "
+    assert pdf_unsupported_chars("\u{2713}\u{2714}\u{2717}\u{2718}\u{27A2}\u{25A0}\u{25AA}\u{2610}\u{2611}\u{2612}\u{2192}") == 0
+    assert pdf_unsupported_chars("\u{2713}\u{6F22}") == 1
+    let doc = WriterDoc { title: "S", paragraphs: [WPara { text: "A\u{2713}B \u{2192} \u{2611}" }] }
+    let rep = export_pdf_report(doc)
+    assert rep.unsupported == 0
+    let raw = std.text.from_utf8_lossy(rep.bytes.view_of())
+    assert raw.contains("/BaseFont /ZapfDingbats >>")
+    assert !raw.contains("/BaseFont /ZapfDingbats /Encoding")
+    assert raw.contains("/F5 7 0 R")
+    assert raw.contains("/F5 11 Tf")
+}
+
+priv fn docx_import_fails(body: str) -> bool {
+    let Option.Some(raw) = (try docx_with_body(body)).ok() else { return false }
+    (try import_docx(raw)).ok() is .None
+}
+
+test "text box keeps the format of its runs" {
+    let body = "<w:p><w:r><w:t>HOST</w:t><w:txbxContent><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>BOX</w:t></w:r></w:p></w:txbxContent><w:t>TAIL</w:t></w:r></w:p>"
+    let p = import_docx(docx_with_body(body)?)?.paragraphs[0]
+    assert p.text == "HOST\nBOX\nTAIL"
+    assert !para_fmt_at(p, 2).bold && para_fmt_at(p, 7).bold && !para_fmt_at(p, 11).bold
+}
+
+test "unclosed tracked formatting fails instead of hiding the rest" {
+    assert docx_import_fails("<w:p><w:r><w:rPr><w:rPrChange></w:rPr><w:t>x</w:t></w:r></w:p>")
+}
+
+test "unclosed AlternateContent fails instead of hiding the rest" {
+    assert docx_import_fails("<w:p><mc:AlternateContent></w:p><w:p><w:r><w:t>x</w:t></w:r></w:p>")
+}
+
+test "unclosed paragraph fails instead of losing text" {
+    assert docx_import_fails("<w:p><w:r><w:t>x</w:t></w:r>")
+}
+
+test "symbol with a control code becomes a replacement character" {
+    let body = "<w:p><w:r><w:sym w:font=\"Arial\" w:char=\"FFFF\"/><w:sym w:font=\"Arial\" w:char=\"000C\"/></w:r></w:p>"
+    assert import_docx(docx_with_body(body)?)?.paragraphs[0].text == "\u{FFFD}\u{FFFD}"
+}

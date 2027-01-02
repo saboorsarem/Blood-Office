@@ -123,8 +123,9 @@ fn piece_x(mut v: ui.View<Msg>, s: State, zoom: f32, p: WPara, pieces: Vec<WPiec
 }
 
 fn ink_of(p: WPara, fmt: WFmt, dark: bool) -> u32 {
-    let own = WPara { color: fmt.color.clone(), rev: p.rev.clone() }
-    if p.rev == "ins" { 0x2F855Au32 } else if p.rev == "del" { 0xC0392Bu32 } else { para_visual_color(own, dark) }
+    let rev = if fmt.rev == "" { p.rev.clone() } else { fmt.rev.clone() }
+    let own = WPara { color: fmt.color.clone(), rev: rev.clone() }
+    if rev_adds(rev) { 0x2F855Au32 } else if rev_removes(rev) { 0xC0392Bu32 } else { para_visual_color(own, dark) }
 }
 
 fn draw_line_text(mut v: ui.View<Msg>, s: State, zoom: f32, p: WPara, pieces: Vec<WPiece>, ix: u64, x: f32, line: WLine, y: f32) {
@@ -144,7 +145,7 @@ fn draw_line_text(mut v: ui.View<Msg>, s: State, zoom: f32, p: WPara, pieces: Ve
             put_at(mut v, "tx", key, x + piece.x, y - raise, piece.w + 6.0, box, |mut v| v.text_box("t", p.text[piece.from..piece.to], .Fixed(piece.w + 6.0), .Fixed(box), st))
         }
         if piece.fmt.underline { paint(mut v, "ul", key, x + piece.x, low - 1.0, piece.w, if zoom > 1.4 { 2.0 } else { 1.0 }, ink) }
-        if piece.fmt.strike || p.rev == "del" { paint(mut v, "sk", key, x + piece.x, y + line.h * 0.52, piece.w, if zoom > 1.4 { 2.0 } else { 1.0 }, ink) }
+        if piece.fmt.strike || rev_removes(piece.fmt.rev) || rev_removes(p.rev) { paint(mut v, "sk", key, x + piece.x, y + line.h * 0.52, piece.w, if zoom > 1.4 { 2.0 } else { 1.0 }, ink) }
     }
 }
 

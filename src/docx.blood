@@ -52,6 +52,7 @@ fn docx_plain_run_xml(p: WPara, deleted: bool) -> str {
     else if style_default_bold(p.style) { out.push_str("<w:b w:val=\"0\"/>") }
     if p.italic { out.push_str("<w:i/>") }
     if p.strike { out.push_str("<w:strike/>") }
+    if p.hidden { out.push_str("<w:vanish/>") }
     if p.color != "1E1E28" && p.color != "" { out.push_str("<w:color w:val=\"${xml_escape(p.color)}\"/>") }
     let half = p.size_pt * 2
     out.push_str("<w:sz w:val=\"${half}\"/><w:szCs w:val=\"${half}\"/>")
@@ -64,7 +65,11 @@ fn docx_plain_run_xml(p: WPara, deleted: bool) -> str {
     let segs = p.text.split("\n")
     for i in 0..segs.len() {
         if i > 0 { out.push_str("<w:br/>") }
-        out.push_str("<${tag} xml:space=\"preserve\">${xml_escape(segs[i])}</${tag}>")
+        let pieces = segs[i].split("\u{000C}")
+        for j in 0..pieces.len() {
+            if j > 0 { out.push_str("<w:br w:type=\"page\"/>") }
+            out.push_str("<${tag} xml:space=\"preserve\">${xml_escape(pieces[j])}</${tag}>")
+        }
     }
     out.push_str("</w:r>")
     out.to_str() ?? ""
@@ -75,6 +80,7 @@ fn docx_para_props(p: WPara) -> str {
     out.push_str("<w:pPr>")
     let sid = docx_style_id(p.style)
     if !sid.is_empty() { out.push_str("<w:pStyle w:val=\"${sid}\"/>") }
+    if p.page_break_before { out.push_str("<w:pageBreakBefore/>") }
     if p.list_kind == "bullet" {
         out.push_str("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>")
     } else if p.list_kind == "number" {
@@ -89,8 +95,25 @@ fn docx_para_props(p: WPara) -> str {
     out.to_str() ?? ""
 }
 
-fn docx_para_xml(p: WPara) -> str {
-    "<w:p>${docx_para_props(p)}${docx_run_xml(p, false)}</w:p>"
+fn docx_rev_wrap(rev: str, rev_id: u64, run: str) -> str {
+    if rev == "ins" { return "<w:ins w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:ins>" }
+    if rev == "del" { return "<w:del w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:del>" }
+    run.clone()
+}
+
+/// Runs of a paragraph with each tracked run in its own revision element.
+fn docx_tracked_runs_xml(p: WPara, mut rev_id: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for seg in para_segments(p, 0, p.text.len()) {
+        if seg.fmt.rev != "" { rev_id += 1 }
+        out.push_str(docx_rev_wrap(seg.fmt.rev, rev_id, docx_plain_run_xml(para_cut(p, seg.from, seg.to), seg.fmt.rev == "del")))
+    }
+    out.to_str() ?? ""
+}
+
+fn docx_para_xml(p: WPara, mut rev_id: u64) -> str {
+    let runs = if p.spans.is_empty() { docx_plain_run_xml(p, false) } else { docx_tracked_runs_xml(p, mut rev_id) }
+    "<w:p>${docx_para_props(p)}${runs}</w:p>"
 }
 
 fn docx_para_marked_xml(p: WPara, deleted: bool, rev_id: u64) -> str {
@@ -124,7 +147,8 @@ fn docx_cell_xml(cell: WCell, header: bool) -> str {
     if header { out.push_str("<w:color w:val=\"FFFFFF\"/>") }
     out.push_str("<w:sz w:val=\"22\"/><w:szCs w:val=\"22\"/>")
     out.push_str("</w:rPr>")
-    let segs = cell.text.split("\n")
+    let cell_body = cell.text.replace("\u{000C}", "\n")
+    let segs = cell_body.split("\n")
     for i in 0..segs.len() {
         if i > 0 { out.push_str("<w:br/>") }
         out.push_str("<w:t xml:space=\"preserve\">${xml_escape(segs[i])}</w:t>")
@@ -299,7 +323,7 @@ pub fn export_docx(doc: WriterDoc) -> Vec<u8> fails { OError } {
             rev_id += 1
             body.push_str(docx_para_marked_xml(p, true, rev_id))
         } else {
-            body.push_str(docx_para_xml(p))
+            body.push_str(docx_para_xml(p, mut rev_id))
         }
     }
     body.push_str(docx_reference_runs(doc.clone()))
@@ -382,7 +406,7 @@ pub fn export_redline(orig: WriterDoc, rev: WriterDoc) -> RedlineResult fails { 
         let (kind, ai, bi) = op
         if kind == 0 {
             let p = orig.paragraphs[ai]
-            if para_is_table(p) { body.push_str(docx_table_xml(p.table)) } else { body.push_str(docx_para_xml(p)) }
+            if para_is_table(p) { body.push_str(docx_table_xml(p.table)) } else { body.push_str(docx_para_xml(p, mut rev_id)) }
         } else if kind == 1 {
             let p = rev.paragraphs[bi]
             if para_is_table(p) { body.push_str(docx_table_xml(p.table)) } else {
@@ -477,12 +501,163 @@ fn docx_footnotes_text(raw: [u8]) -> Vec<str> {
     out
 }
 
+@derive(Copy)
+priv struct DocxAltFrame {
+    status: u64 = 0
+}
+
+fn docx_mc_prefix_supported(p: str) -> bool {
+    p == "wps" || p == "wpg" || p == "wpc" || p == "wpi" || p == "wp14" || p == "w14" || p == "w15" || p.starts_with("w16") || p == "a14"
+}
+
+/// Value of an on/off element such as `w:vanish`: on unless it says otherwise.
+fn docx_is_on(val: str) -> bool {
+    let v = std.text.ascii_lower_str(val)
+    v != "0" && v != "false" && v != "off"
+}
+
+fn docx_mc_requires_supported(req: str) -> bool {
+    let any = false
+    for part in req.split(" ") {
+        let p = part.trim()
+        if p.is_empty() { continue }
+        if !docx_mc_prefix_supported(p) { return false }
+        any = true
+    }
+    any
+}
+
+fn docx_change_tag_name(buf: [u8], token: xml.Token) -> str {
+    if token.named(buf, "rPrChange") { return "rPrChange" }
+    if token.named(buf, "pPrChange") { return "pPrChange" }
+    if token.named(buf, "sectPrChange") { return "sectPrChange" }
+    if token.named(buf, "tblPrChange") { return "tblPrChange" }
+    if token.named(buf, "tblGridChange") { return "tblGridChange" }
+    if token.named(buf, "trPrChange") { return "trPrChange" }
+    if token.named(buf, "tcPrChange") { return "tcPrChange" }
+    if token.named(buf, "tblPrExChange") { return "tblPrExChange" }
+    ""
+}
+
+priv struct DocxParaSaved {
+    cur: WPara = WPara {}
+    text: std.bytes.Bytes = std.bytes.Bytes.new()
+    runs: Vec<WSpan> = []
+    run_from: u64 = 0
+    had_fn: bool = false
+    cite: str = ""
+    in_t: bool = false
+    cell_bold: bool = false
+    after_inner: bool = false
+}
+
+fn docx_hex_digit(c: u8) -> u8 {
+    if c >= '0' && c <= '9' { return c - '0' }
+    if c >= 'a' && c <= 'f' { return c - 'a' + 10u8 }
+    if c >= 'A' && c <= 'F' { return c - 'A' + 10u8 }
+    255
+}
+
+fn docx_hex_u32(raw: str) -> u32 {
+    let v: u32 = 0
+    let count = 0u64
+    for i in 0..raw.len() {
+        let d = docx_hex_digit(raw.byte(i))
+        if d == 255 { continue }
+        if count >= 8u64 { continue }
+        v = v * 16u32 + d.to_u32()
+        count += 1
+    }
+    v
+}
+
+fn docx_utf8_char(cp: u32) -> str {
+    let c = if cp > 0x10FFFFu32 || cp < 32u32 || cp == 0xFFFEu32 || cp == 0xFFFFu32 || (cp >= 0xD800u32 && cp <= 0xDFFFu32) { 0xFFFDu32 } else { cp }
+    let out = std.bytes.Bytes.new()
+    if c <= 0x7Fu32 {
+        out.push_byte(c.to_u8())
+    } else if c <= 0x7FFu32 {
+        out.push_byte((0xC0u32 | (c >> 6u32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    } else if c <= 0xFFFFu32 {
+        out.push_byte((0xE0u32 | (c >> 12u32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    } else {
+        out.push_byte((0xF0u32 | (c >> 18u32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 12u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    }
+    out.to_str() ?? ""
+}
+
+fn docx_sym_char(font: str, raw: str) -> str {
+    let cp = docx_hex_u32(raw)
+    if cp >= 0xF000u32 && cp <= 0xF0FFu32 {
+        let mapped: u32 = 0u32
+        if font == "Wingdings" {
+            mapped = match cp {
+                0xF0FCu32 => 0x2713u32
+                0xF0FBu32 => 0x2717u32
+                0xF0FEu32 => 0x2611u32
+                0xF0A8u32 | 0xF06Fu32 => 0x2610u32
+                0xF0FDu32 => 0x2612u32
+                0xF0A7u32 => 0x25AAu32
+                0xF0D8u32 => 0x27A2u32
+                0xF0E0u32 => 0x2192u32
+                _ => 0xFFFDu32
+            }
+        } else if font == "Symbol" && cp == 0xF0B7u32 {
+            mapped = 0x2022u32
+        } else {
+            mapped = 0xFFFDu32
+        }
+        return docx_utf8_char(mapped)
+    }
+    docx_utf8_char(cp)
+}
+
+fn docx_append_part(mut buf: std.bytes.Bytes, piece: str, sep: bool) {
+    if piece.is_empty() { return }
+    if sep && buf.len() > 0 && buf.view_of()[buf.len() - 1] != '\n' { buf.push_str("\n") }
+    buf.push_str(piece)
+}
+
+/// Text after a text box starts on a new line.
+@derive(Copy)
+priv struct DocxSep {
+    body: bool = false
+    cell: bool = false
+}
+
+// Appends to the paragraph text and, in a table cell, to the cell text.
+fn docx_put_text(mut body: std.bytes.Bytes, mut cell: std.bytes.Bytes, mut sep: DocxSep, in_cell: bool, piece: str) {
+    if piece.is_empty() { return }
+    docx_append_part(mut body, piece, sep.body)
+    sep.body = false
+    if in_cell {
+        docx_append_part(mut cell, piece, sep.cell)
+        sep.cell = false
+    }
+}
+
 fn docx_take_runs(mut p: WPara, runs: Vec<WSpan>) {
     if runs.is_empty() { return }
     let main: u64 = 0
     for i in 0..runs.len() { if runs[i].to - runs[i].from > runs[main].to - runs[main].from { main = i } }
-    para_set_fmt(mut p, runs[main].fmt)
+    let base_fmt = runs[main].fmt.clone()
+    let same_rev = true
+    let first_rev = runs[0].fmt.rev.clone()
+    for i in 1..runs.len() { if runs[i].fmt.rev != first_rev { same_rev = false } }
+    if !same_rev { base_fmt.rev = "" }
+    para_set_fmt(mut p, base_fmt)
     para_set_segments(mut p, runs)
+}
+
+/// Kind of tracked change a revision element stands for, or "".
+fn docx_rev_tag(buf: [u8], token: xml.Token) -> str {
+    if token.named(buf, "ins") { "ins" } else if token.named(buf, "del") { "del" } else { "" }
 }
 
 pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
@@ -504,8 +679,11 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
 
     let paras: Vec<WPara> = []
     let in_p = false
+    let para_depth: u64 = 0
+    let para_saved: Vec<DocxParaSaved> = []
     let cur = WPara {}
     let cur_text = std.bytes.Bytes.new()
+    let sep = DocxSep {}
     let runs: Vec<WSpan> = []
     let run_from: u64 = 0
     let in_t = false
@@ -513,9 +691,11 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
     let in_tr = false
     let in_tc = false
     let tbl_rows: Vec<Vec<WCell>> = []
+    let padded: u64 = 0
     let row_cells: Vec<WCell> = []
     let cell_text = std.bytes.Bytes.new()
     let cell_bold = false
+    let cell_p_seen = false
     let page_landscape = false
     let page_cols: u64 = 1
     let page_border = ""
@@ -531,6 +711,10 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
     let instr_buf = std.bytes.Bytes.new()
     let citations: Vec<str> = []
     let cite_display: str = ""
+    let skip_tag: str = ""
+    let skip_depth: u64 = 0
+    let alt_frames: Vec<DocxAltFrame> = []
+    let revs: Vec<str> = []
 
     loop {
         let step = s.next() catch { _ => fail OError.Invalid { message: "Malformed XML in word/document.xml" } }
@@ -540,19 +724,60 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                 let is_start = token.kind is .StartTag
                 let is_empty = token.kind is .EmptyTag
                 let is_end = token.kind is .EndTag
-                if (is_start || is_empty) && token.named(buf, "tbl") {
+                if skip_depth > 0 {
+                    if is_start && token.named(buf, skip_tag) {
+                        skip_depth += 1
+                    } else if is_end && skip_depth > 0 && token.named(buf, skip_tag) {
+                        skip_depth -= 1
+                    }
+                } else if is_start && docx_change_tag_name(buf, token) != "" {
+                    skip_tag = docx_change_tag_name(buf, token)
+                    skip_depth = 1
+                } else if (is_start || is_empty) && token.named(buf, "AlternateContent") {
+                    if is_start { alt_frames.push(DocxAltFrame {}) }
+                } else if is_end && token.named(buf, "AlternateContent") {
+                    if alt_frames.len() > 0 { alt_frames.truncate(alt_frames.len() - 1) }
+                } else if (is_start || is_empty) && token.named(buf, "Choice") && alt_frames.len() > 0 {
+                    let ai = alt_frames.len() - 1
+                    if alt_frames[ai].status == 0 && docx_mc_requires_supported(xml_attr(buf, token, "Requires")) {
+                        if is_start { alt_frames[ai].status = 1 } else { alt_frames[ai].status = 3 }
+                    } else if is_start {
+                        skip_tag = "Choice"
+                        skip_depth = 1
+                    }
+                } else if is_end && token.named(buf, "Choice") && alt_frames.len() > 0 {
+                    let ai = alt_frames.len() - 1
+                    if alt_frames[ai].status == 1 { alt_frames[ai].status = 3 }
+                } else if (is_start || is_empty) && token.named(buf, "Fallback") && alt_frames.len() > 0 {
+                    let ai = alt_frames.len() - 1
+                    if alt_frames[ai].status == 0 {
+                        if is_start { alt_frames[ai].status = 2 } else { alt_frames[ai].status = 3 }
+                    } else if is_start {
+                        skip_tag = "Fallback"
+                        skip_depth = 1
+                    }
+                } else if is_end && token.named(buf, "Fallback") && alt_frames.len() > 0 {
+                    let ai = alt_frames.len() - 1
+                    if alt_frames[ai].status == 2 { alt_frames[ai].status = 3 }
+                } else if alt_frames.len() > 0 && alt_frames[alt_frames.len() - 1].status != 1 && alt_frames[alt_frames.len() - 1].status != 2 {
+                    let _active = 0u64
+                } else if para_depth == 0 && (is_start || is_empty) && token.named(buf, "tbl") {
                     if is_start {
                         in_tbl = true
                         tbl_rows = []
                         row_cells = []
                         if first_start == 0 { first_start = token.start; block_start = token.start } else { block_start = prev_end }
                     }
-                } else if is_end && token.named(buf, "tbl") {
+                } else if para_depth == 0 && is_end && token.named(buf, "tbl") {
                     if in_tbl && tbl_rows.len() > 0 {
                         let header = tbl_rows.len() > 1
                         for cell in tbl_rows[0] {
                             if !cell.bold { header = false }
                         }
+                        let widest: u64 = 0
+                        for row in tbl_rows { if row.len() > widest { widest = row.len() } }
+                        for row in tbl_rows { padded += widest - row.len() }
+                        if padded > 200000 { fail OError.Invalid { message: "Table rows are too uneven in word/document.xml" } }
                         let tp = table_para(table_from_grid(tbl_rows.clone(), header))
                         if block_start <= token.end && token.end <= doc_len {
                             tp.orig_xml = doc_text[block_start..token.end].clone()
@@ -563,56 +788,113 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                         tbl_rows = []
                     }
                     in_tbl = false
-                } else if in_tbl && (is_start || is_empty) && token.named(buf, "tr") {
+                } else if para_depth == 0 && in_tbl && (is_start || is_empty) && token.named(buf, "tr") {
                     if is_start { in_tr = true; row_cells = [] }
-                } else if in_tbl && is_end && token.named(buf, "tr") {
+                } else if para_depth == 0 && in_tbl && is_end && token.named(buf, "tr") {
                     if in_tr && row_cells.len() > 0 { tbl_rows.push(row_cells.clone()) }
                     in_tr = false
                     row_cells = []
-                } else if in_tbl && in_tr && (is_start || is_empty) && token.named(buf, "tc") {
+                } else if para_depth == 0 && in_tbl && in_tr && (is_start || is_empty) && token.named(buf, "tc") {
                     if is_start {
                         in_tc = true
                         cell_text.clear()
+                        sep.cell = false
                         cell_bold = false
+                        cell_p_seen = false
                     }
-                } else if in_tbl && in_tr && is_end && token.named(buf, "tc") {
+                } else if para_depth == 0 && in_tbl && in_tr && is_end && token.named(buf, "tc") {
                     if in_tc {
                         row_cells.push(WCell { text: cell_text.to_str() ?? "", bold: cell_bold })
                         cell_text.clear()
+                        sep.cell = false
                     }
                     in_tc = false
                 } else if (is_start || is_empty) && token.named(buf, "p") {
+                    if in_tc && para_depth == 0 {
+                        if cell_p_seen { cell_text.push_str("\n") }
+                        cell_p_seen = true
+                    }
                     if is_start {
-                        in_p = true
-                        cur = WPara {}
-                        cur_text.clear()
-                        runs = []
-                        cur_had_fn = false
-                        cite_display = ""
-                        if !in_tbl {
-                            if first_start == 0 { first_start = token.start; block_start = token.start } else { block_start = prev_end }
+                        if para_depth > 0 {
+                            para_saved.push(DocxParaSaved { cur, text: cur_text, runs, run_from, had_fn: cur_had_fn, cite: cite_display.clone(), in_t, cell_bold, after_inner: sep.body })
+                            cur = WPara {}
+                            cur_text = std.bytes.Bytes.new()
+                            runs = []
+                            run_from = 0u64
+                            cur_had_fn = false
+                            cite_display = ""
+                            in_t = false
+                            sep.body = false
+                        } else {
+                            in_p = true
+                            cur = WPara {}
+                            cur_text.clear()
+                            runs = []
+                            run_from = 0u64
+                            cur_had_fn = false
+                            cite_display = ""
+                            sep.body = false
+                            if !in_tbl {
+                                if first_start == 0 { first_start = token.start; block_start = token.start } else { block_start = prev_end }
+                            }
                         }
+                        para_depth += 1
+                        in_p = true
                     }
                 } else if is_end && token.named(buf, "p") {
-                    if in_p && !in_tbl {
-                        cur.text = cur_text.to_str() ?? ""
-                        docx_take_runs(mut cur, runs)
-                        let blank_ref_para = (cur_had_fn || !cite_display.is_empty()) && (cur.text.is_empty() || cur.text == cite_display)
-                        if !blank_ref_para {
-                            if block_start <= token.end && token.end <= doc_len {
-                                cur.orig_xml = doc_text[block_start..token.end].clone()
-                                cur.orig_key = para_fingerprint(cur)
-                            }
-                            paras.push(cur.clone())
+                    if para_depth > 1 {
+                        let inner_text = cur_text.to_str() ?? ""
+                        let inner_runs = runs
+                        runs = []
+                        if (try para_saved.pop()).ok() is .Some(st) {
+                            cur = st.cur
+                            cur_text = st.text
+                            runs = st.runs
+                            run_from = st.run_from
+                            cur_had_fn = st.had_fn
+                            cite_display = st.cite
+                            in_t = st.in_t
+                            cell_bold = st.cell_bold
+                            sep.body = st.after_inner
                         }
-                        prev_end = token.end
+                        para_depth -= 1
+                        if !inner_text.is_empty() {
+                            let before = cur_text.len()
+                            if before > run_from && (runs.is_empty() || runs[runs.len() - 1].to <= run_from) { runs.push(WSpan { from: run_from, to: before, fmt: para_fmt(cur) }) }
+                            docx_append_part(mut cur_text, inner_text, true)
+                            let shift = cur_text.len() - inner_text.len()
+                            if shift > before { runs.push(WSpan { from: before, to: shift, fmt: para_fmt(cur) }) }
+                            for run in inner_runs { runs.push(WSpan { from: run.from + shift, to: run.to + shift, fmt: run.fmt.clone() }) }
+                            run_from = cur_text.len()
+                            sep.body = true
+                            if in_tc && para_depth == 1 {
+                                docx_append_part(mut cell_text, inner_text, true)
+                                sep.cell = true
+                            }
+                        }
+                    } else if para_depth == 1 {
+                        if in_p && !in_tbl {
+                            cur.text = cur_text.to_str() ?? ""
+                            docx_take_runs(mut cur, runs)
+                            let blank_ref_para = (cur_had_fn || !cite_display.is_empty()) && (cur.text.is_empty() || cur.text == cite_display)
+                            if !blank_ref_para {
+                                if block_start <= token.end && token.end <= doc_len {
+                                    cur.orig_xml = doc_text[block_start..token.end].clone()
+                                    cur.orig_key = para_fingerprint(cur)
+                                }
+                                paras.push(cur.clone())
+                            }
+                            prev_end = token.end
+                        }
+                        para_depth = 0
+                        in_p = false
+                        cur_text.clear()
+                        cur_had_fn = false
+                        sep.body = false
                     }
-                    in_p = false
-                    cur_text.clear()
-                    cur_had_fn = false
                 } else if in_p && is_start && token.named(buf, "r") {
                     run_from = cur_text.len()
-                    para_set_fmt(mut cur, WFmt { size_pt: style_default_size(cur.style), bold: style_default_bold(cur.style) })
+                    para_set_fmt(mut cur, WFmt { size_pt: style_default_size(cur.style), bold: style_default_bold(cur.style), rev: if revs.is_empty() { "" } else { revs[revs.len() - 1].clone() } })
                 } else if in_p && is_end && token.named(buf, "r") {
                     if cur_text.len() > run_from { runs.push(WSpan { from: run_from, to: cur_text.len(), fmt: para_fmt(cur) }) }
                 } else if in_p && (is_start || is_empty) && token.named(buf, "footnoteReference") {
@@ -637,32 +919,37 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     in_t = true
                 } else if is_end && token.named(buf, "delText") {
                     in_t = false
-                } else if in_p && is_start && token.named(buf, "ins") {
-                    cur.rev = "ins"
-                } else if in_p && is_start && token.named(buf, "del") {
-                    cur.rev = "del"
+                } else if in_p && is_start && docx_rev_tag(buf, token) != "" {
+                    revs.push(docx_rev_tag(buf, token))
+                } else if is_end && revs.len() > 0 && docx_rev_tag(buf, token) != "" {
+                    revs.truncate(revs.len() - 1)
                 } else if is_end && token.named(buf, "t") {
                     in_t = false
                 } else if in_t && token.kind is .Text {
                     let piece = xml_text_content(buf, token)
-                    cur_text.push_str(piece)
-                    if in_tc { cell_text.push_str(piece) }
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, piece)
                 } else if in_t && token.kind is .Cdata {
                     let raw_s = std.text.from_utf8_lossy(token.content(buf))
-                    cur_text.push_str(raw_s)
-                    if in_tc { cell_text.push_str(raw_s) }
-                } else if in_p && is_empty && token.named(buf, "br") {
-                    cur_text.push_str("\n")
-                    if in_tc { cell_text.push_str("\n") }
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, raw_s)
+                } else if in_p && (is_empty || is_start) && (token.named(buf, "br") || token.named(buf, "cr")) {
+                    let is_page = token.named(buf, "br") && std.text.ascii_lower_str(xml_attr(buf, token, "type")) == "page"
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, if is_page && !in_tc { "\u{000C}" } else { "\n" })
+                } else if in_p && (is_empty || is_start) && token.named(buf, "noBreakHyphen") {
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\u{2011}")
+                } else if in_p && (is_empty || is_start) && token.named(buf, "softHyphen") {
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\u{00AD}")
                 } else if in_p && is_empty && token.named(buf, "tab") {
-                    cur_text.push_str("\t")
-                    if in_tc { cell_text.push_str("\t") }
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\t")
+                } else if in_p && (is_start || is_empty) && token.named(buf, "sym") {
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, docx_sym_char(xml_attr(buf, token, "font"), xml_attr(buf, token, "char")))
                 } else if in_p && (is_empty || is_start) && token.named(buf, "pStyle") {
                     let sid = xml_attr(buf, token, "val")
                     let st = docx_style_from_id(sid)
                     cur.style = st.clone()
                     cur.size_pt = style_default_size(st)
                     cur.bold = style_default_bold(st)
+                } else if in_p && (is_empty || is_start) && token.named(buf, "pageBreakBefore") {
+                    cur.page_break_before = docx_is_on(xml_attr(buf, token, "val"))
                 } else if in_p && (is_empty || is_start) && token.named(buf, "jc") {
                     let jv = std.text.ascii_lower_str(xml_attr(buf, token, "val"))
                     cur.align = match jv {
@@ -691,6 +978,8 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     if cv.len() == 6 { cur.color = cv }
                 } else if in_p && (is_empty || is_start) && token.named(buf, "strike") {
                     cur.strike = true
+                } else if in_p && (is_empty || is_start) && token.named(buf, "vanish") {
+                    cur.hidden = docx_is_on(xml_attr(buf, token, "val"))
                 } else if in_p && (is_empty || is_start) && token.named(buf, "vertAlign") {
                     let vv = std.text.ascii_lower_str(xml_attr(buf, token, "val"))
                     cur.vert = if vv == "subscript" { "sub" } else if vv == "superscript" { "sup" } else { "" }
@@ -739,6 +1028,10 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
             .NeedMore => break
             .Eof => break
         }
+    }
+    // An unclosed element would silently hide or mark everything after it.
+    if skip_depth > 0 || alt_frames.len() > 0 || para_depth > 0 || revs.len() > 0 {
+        fail OError.Invalid { message: "Malformed XML in word/document.xml" }
     }
     if paras.is_empty() { paras.push(WPara {}) }
     let src_prefix = if first_start > 0 && first_start <= doc_len { doc_text[0..first_start].clone() } else { "" }

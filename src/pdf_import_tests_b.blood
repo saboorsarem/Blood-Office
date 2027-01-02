@@ -1,0 +1,512 @@
+namespace office
+
+priv fn docx_raw_body(body: str) -> Vec<u8> fails { OError } {
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>${body}<w:sectPr/></w:body></w:document>"
+    let parts: Vec<ZipEntryText> = [
+        ZipEntryText { path: "word/document.xml", text: xml }
+    ]
+    let bytes = zip_write_text_entries(parts)?
+    bytes
+}
+
+priv struct PdfAtom {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    text: str = ""
+}
+
+priv fn pdf_page_streams(pdf_bytes: [u8]) -> Vec<str> {
+    let raw = std.text.from_utf8_lossy(pdf_bytes)
+    let chunks = raw.split("\nstream\n")
+    let out: Vec<str> = []
+    for i in 1..chunks.len() {
+        let chunk = chunks[i]
+        let end = chunk.find("\nendstream") ?? chunk.len()
+        out.push(chunk[0..end].clone())
+    }
+    out
+}
+
+priv fn pdf_atoms(stream: str) -> Vec<PdfAtom> {
+    let out: Vec<PdfAtom> = []
+    for line in stream.lines() {
+        if !line.contains(" Tj") { continue }
+        let first_open = line.find("(") ?? 0
+        let head = line[0..first_open]
+        let x = 0.0
+        let y = 0.0
+        let tm_ix = head.find(" Tm ") ?? head.len()
+        if tm_ix < head.len() {
+            let y_end = tm_ix
+            let y_start = y_end
+            while y_start > 0 && head.byte(y_start - 1) != ' ' { y_start -= 1 }
+            let y_str = head[y_start..y_end].clone()
+            let x_end = if y_start > 0 { y_start - 1 } else { 0 }
+            let x_start = x_end
+            while x_start > 0 && head.byte(x_start - 1) != ' ' { x_start -= 1 }
+            let x_str = head[x_start..x_end].clone()
+            x = std.num.parse_f64(x_str) ?? 0.0
+            y = std.num.parse_f64(y_str) ?? 0.0
+        }
+        let pos = first_open
+        loop {
+            let lp = line.find_from("(", pos) ?? line.len()
+            if lp >= line.len() { break }
+            let i = lp + 1
+            let closed = false
+            while i < line.len() {
+                let b = line.byte(i)
+                if b == '\\' { i += 2; continue }
+                if b == ')' { closed = true; break }
+                i += 1
+            }
+            if !closed { break }
+            out.push(PdfAtom { x, y, text: line[lp + 1..i].clone() })
+            pos = i + 1
+        }
+    }
+    out
+}
+
+priv fn pdf_pages_atoms(pdf_bytes: [u8]) -> Vec<Vec<PdfAtom>> {
+    let out: Vec<Vec<PdfAtom>> = []
+    for stream in pdf_page_streams(pdf_bytes) { out.push(pdf_atoms(stream)) }
+    out
+}
+
+priv fn pdf_all_atoms(pdf_bytes: [u8]) -> Vec<PdfAtom> {
+    let out: Vec<PdfAtom> = []
+    for page in pdf_pages_atoms(pdf_bytes) {
+        for atom in page { out.push(atom.clone()) }
+    }
+    out
+}
+
+priv fn pdf_body_atoms(pdf_bytes: [u8]) -> Vec<PdfAtom> {
+    let out: Vec<PdfAtom> = []
+    for atom in pdf_all_atoms(pdf_bytes) {
+        if atom.text.starts_with("Page ") { continue }
+        out.push(atom.clone())
+    }
+    out
+}
+
+priv fn near(a: f64, b: f64) -> bool {
+    let d = if a > b { a - b } else { b - a }
+    d < 0.05
+}
+
+priv fn repeat_text(s: str, n: u64) -> str {
+    let out = ""
+    for _i in 0..n { out.push(s) }
+    out
+}
+
+priv fn page_body_text(atoms: Vec<PdfAtom>) -> str {
+    let out = ""
+    for atom in atoms {
+        if atom.text.starts_with("Page ") { continue }
+        if !out.is_empty() { out.push("|") }
+        out.push(atom.text)
+    }
+    out
+}
+
+test "37 import docx reads cr breaks in body and cells" {
+    let body = "<w:p><w:r><w:t>Alpha</w:t><w:cr/><w:t>Beta</w:t><w:cr></w:cr><w:t>Gamma</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>CellA</w:t><w:cr/><w:t>CellB</w:t><w:cr></w:cr><w:t>CellC</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    assert doc.paragraphs.len() == 2
+    assert doc.paragraphs[0].text == "Alpha\nBeta\nGamma"
+    let tp = doc.paragraphs[1]
+    assert para_is_table(tp)
+    assert table_cell_text(tp.table, 0, 0) == "CellA\nCellB\nCellC"
+}
+
+test "37 pdf wrap keeps newlines empty lines and edge breaks" {
+    let doc = WriterDoc { paragraphs: [WPara { text: "A\n\nB" }] }
+    let atoms = pdf_body_atoms(export_pdf(doc))
+    assert atoms.len() == 3
+    assert atoms[0].text == "A"
+    assert atoms[1].text == ""
+    assert atoms[2].text == "B"
+    assert atoms[0].y > atoms[1].y && atoms[1].y > atoms[2].y
+    assert near(atoms[0].y - atoms[1].y, 14.08)
+    assert near(atoms[1].y - atoms[2].y, 14.08)
+    let edge = WriterDoc { paragraphs: [WPara { text: "\nLead\n" }] }
+    let edge_atoms = pdf_body_atoms(export_pdf(edge))
+    assert edge_atoms.len() == 3
+    assert edge_atoms[0].text == ""
+    assert edge_atoms[1].text == "Lead"
+    assert edge_atoms[2].text == ""
+    assert edge_atoms[0].y > edge_atoms[1].y && edge_atoms[1].y > edge_atoms[2].y
+    assert near(edge_atoms[1].y - edge_atoms[2].y, 14.08)
+}
+
+test "36 import docx keeps separate paragraphs in a table cell" {
+    let body = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>ALPHA</w:t></w:r></w:p><w:p><w:r><w:t>BETA</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>ONE</w:t></w:r></w:p><w:p/><w:p><w:r><w:t>TWO</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    let tp = doc.paragraphs[0]
+    assert para_is_table(tp)
+    assert tp.table.rows == 1 && tp.table.cols == 2
+    assert table_cell_text(tp.table, 0, 0) == "ALPHA\nBETA"
+    assert table_cell_text(tp.table, 0, 1) == "ONE\n\nTWO"
+    let bytes = export_pdf(doc)
+    let atoms = pdf_body_atoms(bytes)
+    let alpha_x = 0.0
+    let alpha_y = 0.0
+    let beta_x = 0.0
+    let beta_y = 0.0
+    for atom in atoms {
+        if atom.text == "ALPHA" { alpha_x = atom.x; alpha_y = atom.y }
+        if atom.text == "BETA" { beta_x = atom.x; beta_y = atom.y }
+    }
+    assert near(alpha_x, beta_x) && alpha_y > beta_y && beta_y > 0.0
+    assert near(alpha_y - beta_y, 11.0)
+    let stream = std.text.join(pdf_page_streams(bytes), " ")
+    assert stream.contains(" 42 re S")
+}
+
+test "36 docx cell newline export keeps a valid break" {
+    let t = table_from_grid([
+        [WCell { text: "ALPHA\nBETA" }],
+    ], false)
+    let bytes = export_docx(WriterDoc { paragraphs: [table_para(t)] })?
+    let xml = zip_read_text(zip.Archive.from_bytes(bytes.clone())?, "word/document.xml")
+    assert xml.contains("<w:t xml:space=\"preserve\">ALPHA</w:t><w:br/><w:t xml:space=\"preserve\">BETA</w:t>")
+    let back = import_docx(bytes)?
+    assert table_cell_text(back.paragraphs[0].table, 0, 0) == "ALPHA\nBETA"
+}
+
+test "35 table rows pad short rows to the widest row" {
+    let body = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>A</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>B</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>C</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>D</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>E</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>F</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    let tp = doc.paragraphs[0]
+    assert para_is_table(tp)
+    assert tp.table.rows == 3 && tp.table.cols == 3
+    assert tp.table.cells.len() == 9
+    assert table_cell_text(tp.table, 0, 0) == "A" && table_cell_text(tp.table, 0, 1) == "" && table_cell_text(tp.table, 0, 2) == ""
+    assert table_cell_text(tp.table, 1, 0) == "B" && table_cell_text(tp.table, 1, 1) == "C" && table_cell_text(tp.table, 1, 2) == ""
+    assert table_cell_text(tp.table, 2, 0) == "D" && table_cell_text(tp.table, 2, 1) == "E" && table_cell_text(tp.table, 2, 2) == "F"
+    let atoms = pdf_all_atoms(export_pdf(doc))
+    let ax = 0.0
+    let bx = 0.0
+    let cx = 0.0
+    let dx = 0.0
+    let ex = 0.0
+    let fx = 0.0
+    let dy = 0.0
+    let ey = 0.0
+    let fy = 0.0
+    for atom in atoms {
+        if atom.text == "A" { ax = atom.x }
+        if atom.text == "B" { bx = atom.x }
+        if atom.text == "C" { cx = atom.x }
+        if atom.text == "D" { dx = atom.x; dy = atom.y }
+        if atom.text == "E" { ex = atom.x; ey = atom.y }
+        if atom.text == "F" { fx = atom.x; fy = atom.y }
+    }
+    assert near(ax, 60.0) && near(bx, 60.0) && near(dx, 60.0)
+    assert near(cx, 221.0) && near(ex, 221.0)
+    assert near(fx, 382.0)
+    assert near(dy, ey) && near(ey, fy)
+}
+
+test "34 pdf table rows continue on later pages" {
+    let paras: Vec<WPara> = []
+    for i in 0..33u64 { paras.push(WPara { text: "Filler ${i}" }) }
+    let filler = repeat_text("word ", 120u64)
+    let rows: Vec<Vec<WCell>> = []
+    for r in 0..6u64 {
+        rows.push([
+            WCell { text: "ROW${r} ${filler}" },
+            WCell { text: "SIDE${r} ${filler}" },
+        ])
+    }
+    paras.push(table_para(table_from_grid(rows, false)))
+    paras.push(WPara { text: "AFTER TABLE" })
+    let bytes = export_pdf(WriterDoc { paragraphs: paras })
+    let joined = ""
+    for atom in pdf_body_atoms(bytes) {
+        joined.push(atom.text)
+        joined.push("\n")
+    }
+    let mut_pos = 0u64
+    for r in 0..6u64 {
+        let tok = "ROW${r}"
+        assert joined.split(tok).len() == 2
+        let pos = joined.find(tok) ?? joined.len()
+        assert pos > mut_pos || r == 0 && pos == 0
+        mut_pos = pos
+    }
+    let after_pos = joined.find("AFTER TABLE") ?? 0
+    assert after_pos > mut_pos && after_pos > 0
+}
+
+test "34 pdf tall table row splits across pages" {
+    let cell_text = ""
+    let expected = ""
+    for i in 0..300u64 {
+        let num = i + 1
+        let pad = if num < 10 { "00" } else if num < 100 { "0" } else { "" }
+        let line = "L${pad}${num}"
+        if i > 0 { cell_text.push("\n") }
+        cell_text.push(line)
+        expected.push(line)
+        expected.push("\n")
+    }
+    let t = table_from_grid([
+        [WCell { text: cell_text }],
+    ], false)
+    let bytes = export_pdf(WriterDoc { paragraphs: [table_para(t)] })
+    let pages = pdf_pages_atoms(bytes)
+    assert pages.len() == 5
+    let joined = ""
+    for page in pages {
+        let page_has_line = false
+        for atom in page {
+            if atom.text.starts_with("Page ") { continue }
+            assert atom.y >= 62.0
+            page_has_line = true
+            joined.push(atom.text)
+            joined.push("\n")
+        }
+        assert page_has_line
+    }
+    assert joined == expected
+}
+
+test "41 docx imports and exports non-breaking and soft hyphens" {
+    let body = "<w:p><w:r><w:t>non</w:t><w:noBreakHyphen/><w:t>break</w:t><w:softHyphen/><w:t>soft</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>cell</w:t><w:noBreakHyphen/><w:t>x</w:t><w:softHyphen/><w:t>y</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    assert doc.paragraphs[0].text == "non\u{2011}break\u{00AD}soft"
+    assert table_cell_text(doc.paragraphs[1].table, 0, 0) == "cell\u{2011}x\u{00AD}y"
+    let bytes = export_docx(doc)?
+    let back = import_docx(bytes)?
+    assert back.paragraphs[0].text == "non\u{2011}break\u{00AD}soft"
+    assert table_cell_text(back.paragraphs[1].table, 0, 0) == "cell\u{2011}x\u{00AD}y"
+}
+
+test "41 pdf non-breaking hyphen draws a hyphen and stays whole" {
+    let nb = "alpha\u{2011}beta"
+    assert pdf_unsupported_chars(nb) == 0
+    let doc = WriterDoc { paragraphs: [WPara { text: nb }] }
+    let atoms = pdf_body_atoms(export_pdf(doc))
+    assert atoms.len() == 1
+    assert atoms[0].text == "alpha-beta"
+    let long_word = "aa"
+    let expected = "aa"
+    for _i in 0..19 {
+        long_word.push("\u{2011}")
+        long_word.push("bb")
+        expected.push("-")
+        expected.push("bb")
+    }
+    let cell_atoms = pdf_body_atoms(export_pdf(WriterDoc { paragraphs: [WPara { text: long_word }] }))
+    assert cell_atoms.len() == 1
+    assert cell_atoms[0].text == expected
+}
+
+test "41 pdf soft hyphen is invisible and marks a break opportunity" {
+    assert pdf_unsupported_chars("hy\u{00AD}phen") == 0
+    let rep = export_pdf_report(WriterDoc { paragraphs: [WPara { text: "hy\u{00AD}phen" }] })
+    assert rep.unsupported == 0
+    let atoms = pdf_body_atoms(rep.bytes)
+    assert atoms.len() == 1
+    assert atoms[0].text == "hyphen"
+    let prefix = repeat_text("a", 80u64)
+    let suffix = repeat_text("b", 10u64)
+    let word = "${prefix}\u{00AD}${suffix}"
+    let broken = pdf_body_atoms(export_pdf(WriterDoc { paragraphs: [WPara { text: word }] }))
+    assert broken.len() == 2
+    assert broken[0].text == "${prefix}-"
+    assert broken[1].text == suffix
+    assert near(broken[0].y - broken[1].y, 14.08)
+    let soft_run = repeat_text("\u{00AD}", 40u64)
+    let packed = "${repeat_text("a", 40u64)}${soft_run}${repeat_text("b", 40u64)} ccc"
+    let p = WPara { text: packed }
+    let packed_atoms = pdf_body_atoms(export_pdf(WriterDoc { paragraphs: [p] }))
+    assert packed_atoms.len() == 1
+    assert packed_atoms[0].text == "${repeat_text("a", 40u64)}${repeat_text("b", 40u64)} ccc"
+}
+
+test "38 docx imports page breaks and pageBreakBefore" {
+    let body = "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Start</w:t></w:r></w:p><w:p><w:r><w:t>Before</w:t><w:br w:type=\"page\"/><w:t>After</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore w:val=\"0\"/></w:pPr><w:r><w:t>Off</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>Col</w:t><w:br w:type=\"column\"/><w:t>Next</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>CellA</w:t><w:br w:type=\"page\"/><w:t>CellB</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    assert doc.paragraphs.len() == 6
+    let p0 = doc.paragraphs[0]
+    assert p0.page_break_before && p0.text == "Start"
+    let p1 = doc.paragraphs[1]
+    assert !p1.page_break_before && p1.text == "Before\u{000C}After"
+    let p2 = doc.paragraphs[2]
+    assert !p2.page_break_before && p2.text == "Off"
+    assert doc.paragraphs[3].text == "\u{000C}"
+    assert doc.paragraphs[4].text == "Col\nNext"
+    assert table_cell_text(doc.paragraphs[5].table, 0, 0) == "CellA\nCellB"
+    let out = WriterDoc { paragraphs: [
+        WPara { text: "Break", style: "Heading 1", list_kind: "bullet", page_break_before: true },
+        WPara { text: "A\u{000C}B" },
+    ] }
+    let bytes = export_docx(out)?
+    let xml = zip_read_text(zip.Archive.from_bytes(bytes.clone())?, "word/document.xml")
+    assert xml.contains("<w:pPr><w:pStyle w:val=\"Heading1\"/><w:pageBreakBefore/><w:numPr>")
+    assert xml.contains("<w:t xml:space=\"preserve\">A</w:t><w:br w:type=\"page\"/><w:t xml:space=\"preserve\">B</w:t>")
+    assert !xml.contains("\u{000C}")
+    let back = import_docx(bytes)?
+    assert back.paragraphs[0].page_break_before && back.paragraphs[0].style == "Heading 1"
+    assert back.paragraphs[1].text == "A\u{000C}B"
+    let jback = writer_from_json(writer_to_json(out))?
+    assert jback.paragraphs[0].page_break_before
+    assert jback.paragraphs[1].text == "A\u{000C}B"
+    let ct = table_from_grid([
+        [WCell { text: "C1\u{000C}C2" }],
+    ], false)
+    let cbytes = export_docx(WriterDoc { paragraphs: [table_para(ct)] })?
+    let cxml = zip_read_text(zip.Archive.from_bytes(cbytes.clone())?, "word/document.xml")
+    assert !cxml.contains("\u{000C}")
+    assert cxml.contains("<w:t xml:space=\"preserve\">C1</w:t><w:br/><w:t xml:space=\"preserve\">C2</w:t>")
+    let cback = import_docx(cbytes)?
+    assert table_cell_text(cback.paragraphs[0].table, 0, 0) == "C1\nC2"
+}
+
+test "38 pdf page break and pageBreakBefore start new pages" {
+    let doc = WriterDoc { paragraphs: [
+        WPara { text: "PageOne\u{000C}PageTwo" },
+        WPara { text: "Before", page_break_before: true },
+        WPara { text: "Same" },
+    ] }
+    let pages = pdf_pages_atoms(export_pdf(doc))
+    assert pages.len() == 3
+    assert page_body_text(pages[0].clone()) == "PageOne"
+    assert page_body_text(pages[1].clone()) == "PageTwo"
+    assert page_body_text(pages[2].clone()) == "Before|Same"
+    let page_two_y = 0.0
+    for atom in pages[1] {
+        if atom.text == "PageTwo" { page_two_y = atom.y }
+    }
+    let before_y = 0.0
+    let same_y = 0.0
+    for atom in pages[2] {
+        if atom.text == "Before" { before_y = atom.y }
+        if atom.text == "Same" { same_y = atom.y }
+    }
+    assert near(page_two_y, 786.0)
+    assert near(before_y, 786.0)
+    assert same_y < before_y && same_y > 700.0
+    let top_doc = WriterDoc { paragraphs: [
+        WPara { text: "Top", page_break_before: true },
+        WPara { text: "After", page_break_before: true },
+    ] }
+    let top_pages = pdf_pages_atoms(export_pdf(top_doc))
+    assert top_pages.len() == 2
+    assert page_body_text(top_pages[0].clone()) == "Top"
+    assert page_body_text(top_pages[1].clone()) == "After"
+}
+
+test "38 pdf lone page break and trailing break keep layout" {
+    let doc = WriterDoc { paragraphs: [
+        WPara { text: "Top" },
+        WPara { text: "\u{000C}" },
+        WPara { text: "Second" },
+    ] }
+    let pages = pdf_pages_atoms(export_pdf(doc))
+    assert pages.len() == 2
+    assert page_body_text(pages[0].clone()) == "Top"
+    assert page_body_text(pages[1].clone()) == "Second"
+    let second_y = 0.0
+    for atom in pages[1] {
+        if atom.text == "Second" { second_y = atom.y }
+    }
+    assert near(second_y, 786.0)
+    let end_doc = WriterDoc { paragraphs: [WPara { text: "Top\u{000C}" }] }
+    let end_pages = pdf_pages_atoms(export_pdf(end_doc))
+    assert end_pages.len() == 2
+    assert page_body_text(end_pages[0].clone()) == "Top"
+    assert page_body_text(end_pages[1].clone()) == ""
+    let cell = table_from_grid([
+        [WCell { text: "CellA\u{000C}CellB" }],
+    ], false)
+    let cell_pages = pdf_pages_atoms(export_pdf(WriterDoc { paragraphs: [table_para(cell)] }))
+    assert cell_pages.len() == 1
+    let cell_text = page_body_text(cell_pages[0].clone())
+    assert cell_text == "CellA|CellB"
+}
+
+test "38 form feed is a line break in text outputs and survives json" {
+    let t = table_from_grid([
+        [WCell { text: "CellA\u{000C}CellB" }],
+    ], false)
+    let doc = WriterDoc { paragraphs: [WPara { text: "Left\u{000C}Right" }, table_para(t)] }
+    let plain = writer_plain_text(doc)
+    assert !plain.contains("\u{000C}")
+    assert plain.contains("Left\nRight")
+    assert plain.contains("CellA\nCellB")
+    let md = writer_to_markdown(doc)
+    assert !md.contains("\u{000C}")
+    assert md.contains("Left\nRight")
+    assert md.contains("CellA CellB")
+    let js = writer_to_json(doc)
+    assert !js.contains("\u{000C}")
+    let back = writer_from_json(js)?
+    assert back.paragraphs[0].text == "Left\u{000C}Right"
+    assert table_cell_text(back.paragraphs[1].table, 0, 0) == "CellA\u{000C}CellB"
+}
+
+test "37 styled line break keeps bold and one list marker" {
+    let p = WPara { text: "Plain\nBold word", list_kind: "bullet" }
+    para_format(mut p, 6, 10, .Bold(true))
+    let bytes = export_pdf(WriterDoc { paragraphs: [p] })
+    let atoms = pdf_all_atoms(bytes)
+    let plain_y = 0.0
+    let bold_y = 0.0
+    let dash_y = 0.0
+    for atom in atoms {
+        if atom.text == "Plain" { plain_y = atom.y }
+        if atom.text == "Bold" { bold_y = atom.y }
+        if atom.text == "- " { dash_y = atom.y }
+    }
+    assert near(plain_y, dash_y)
+    assert plain_y > bold_y && bold_y > 0.0
+    let stream = std.text.join(pdf_page_streams(bytes), " ")
+    assert stream.contains("/F2 11 Tf")
+    assert stream.contains("(Bold) Tj")
+    let dashes = stream.split("(- )").len() - 1
+    assert dashes == 1
+}
+
+test "41 soft hyphens do not shift the format of later words" {
+    let p = WPara { text: "co\u{00AD}op\u{00AD}er\u{00AD}ate plain bold" }
+    let from = p.text.len() - 4
+    let to = p.text.len()
+    para_format(mut p, from, to, .Bold(true))
+    let atoms = pdf_all_atoms(export_pdf(WriterDoc { paragraphs: [p] }))
+    assert atoms[0].text == "cooperate plain "
+    assert atoms[1].text == "bold"
+}
+
+test "41 soft hyphen shows only where a line breaks at it" {
+    assert wrap_para_words("word\u{00AD}", 11, 1, 400.0) == ["word"]
+    let words = repeat_text("aaaa\u{00AD}", 30u64)
+    let p = WPara { text: "${words} bold" }
+    let from = p.text.len() - 4
+    let to = p.text.len()
+    para_format(mut p, from, to, .Bold(true))
+    let atoms = pdf_all_atoms(export_pdf(WriterDoc { paragraphs: [p] }))
+    assert atoms[0].text.ends_with("aaaa-") && !atoms[1].text.contains("-")
+    assert atoms[0].text.len() + atoms[1].text.len() == 122
+    assert atoms[2].text == "bold"
+}
+
+test "35 very uneven table fails instead of filling memory" {
+    let narrow = std.bytes.Bytes.new()
+    let wide = std.bytes.Bytes.new()
+    for _i in 0..500 {
+        narrow.push_str("<w:tr><w:tc><w:p/></w:tc></w:tr>")
+        wide.push_str("<w:tc><w:p/></w:tc>")
+    }
+    assert docx_import_fails("<w:tbl>${narrow.to_str() ?? ""}<w:tr>${wide.to_str() ?? ""}</w:tr></w:tbl>")
+}
+
+test "38 pageBreakBefore off is off" {
+    let doc = import_docx(docx_raw_body("<w:p><w:pPr><w:pageBreakBefore w:val=\"off\"/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>")?)?
+    assert !doc.paragraphs[0].page_break_before
+}
