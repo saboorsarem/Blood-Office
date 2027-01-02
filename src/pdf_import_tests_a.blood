@@ -135,6 +135,59 @@ test "docx text box unbalanced tags do not trap" {
     assert docx_import_fails(body3)
 }
 
+test "docx sym maps wingdings and symbol to unicode" {
+    let body = "<w:p><w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/><w:sym w:font=\"Wingdings\" w:char=\"F0FB\"/><w:sym w:font=\"Wingdings\" w:char=\"F0FE\"/><w:sym w:font=\"Wingdings\" w:char=\"F0A8\"/><w:sym w:font=\"Wingdings\" w:char=\"F06F\"/><w:sym w:font=\"Wingdings\" w:char=\"F0FD\"/><w:sym w:font=\"Wingdings\" w:char=\"f0a7\"/><w:sym w:font=\"Wingdings\" w:char=\"F0D8\"/><w:sym w:font=\"Wingdings\" w:char=\"F0E0\"/><w:sym w:font=\"Symbol\" w:char=\"F0B7\"/><w:sym w:font=\"Wingdings\" w:char=\"F0AA\"/><w:sym w:font=\"Wingdings\" w:char=\"00A9\"/></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "\u{2713}\u{2717}\u{2611}\u{2610}\u{2610}\u{2612}\u{25AA}\u{27A2}\u{2192}\u{2022}\u{FFFD}\u{00A9}"
+}
+
+test "docx sym works in table cells" {
+    let body = "<w:tbl><w:tr><w:tc><w:p><w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FE\"/><w:t>OK</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:sym w:font=\"Wingdings\" w:char=\"F0A8\"/></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert para_is_table(doc.paragraphs[0])
+    assert table_cell_text(doc.paragraphs[0].table, 0, 0) == "\u{2611}OK"
+    assert table_cell_text(doc.paragraphs[0].table, 0, 1) == "\u{2610}"
+}
+
+test "pdf draws symbol glyphs with ZapfDingbats and reports them supported" {
+    let p = WPara { text: "A\u{2713}B" }
+    let line = std.text.from_utf8_lossy(pdf_run_line(p, p.text, 0).view_of())
+    assert line == "/F1 11 Tf 0.118 0.118 0.157 rg (A) Tj /F5 11 Tf (3) Tj /F1 11 Tf (B) Tj "
+    let heavy = WPara { text: "L\u{2714}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(heavy, heavy.text, 0).view_of()).contains("/F5 11 Tf (4) Tj /F1 11 Tf (R) Tj ")
+    let cross = WPara { text: "L\u{2717}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(cross, cross.text, 0).view_of()).contains("/F5 11 Tf (7) Tj /F1 11 Tf (R) Tj ")
+    let heavy_cross = WPara { text: "L\u{2718}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(heavy_cross, heavy_cross.text, 0).view_of()).contains("/F5 11 Tf (8) Tj /F1 11 Tf (R) Tj ")
+    let arrow_head = WPara { text: "L\u{27A2}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(arrow_head, arrow_head.text, 0).view_of()).contains("/F5 11 Tf (\\342) Tj /F1 11 Tf (R) Tj ")
+    let square = WPara { text: "L\u{25A0}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(square, square.text, 0).view_of()).contains("/F5 11 Tf (n) Tj /F1 11 Tf (R) Tj ")
+    let small_square = WPara { text: "L\u{25AA}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(small_square, small_square.text, 0).view_of()).contains("/F5 11 Tf (n) Tj /F1 11 Tf (R) Tj ")
+    let box = WPara { text: "L\u{2610}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(box, box.text, 0).view_of()).contains("/F5 11 Tf (o) Tj /F1 11 Tf (R) Tj ")
+    let box_check = WPara { text: "L\u{2611}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(box_check, box_check.text, 0).view_of()).contains("/F5 11 Tf (3) Tj /F1 11 Tf (R) Tj ")
+    let box_x = WPara { text: "L\u{2612}R" }
+    assert std.text.from_utf8_lossy(pdf_run_line(box_x, box_x.text, 0).view_of()).contains("/F5 11 Tf (7) Tj /F1 11 Tf (R) Tj ")
+    let arrow = WPara { text: "A\u{2192}B" }
+    let arrow_line = std.text.from_utf8_lossy(pdf_run_line(arrow, arrow.text, 0).view_of())
+    assert arrow_line == "/F1 11 Tf 0.118 0.118 0.157 rg (A->B) Tj "
+    assert pdf_unsupported_chars("\u{2713}\u{2714}\u{2717}\u{2718}\u{27A2}\u{25A0}\u{25AA}\u{2610}\u{2611}\u{2612}\u{2192}") == 0
+    assert pdf_unsupported_chars("\u{2713}\u{6F22}") == 1
+    let doc = WriterDoc { title: "S", paragraphs: [WPara { text: "A\u{2713}B \u{2192} \u{2611}" }] }
+    let rep = export_pdf_report(doc)
+    assert rep.unsupported == 0
+    let raw = std.text.from_utf8_lossy(rep.bytes.view_of())
+    assert raw.contains("/BaseFont /ZapfDingbats >>")
+    assert !raw.contains("/BaseFont /ZapfDingbats /Encoding")
+    assert raw.contains("/F5 7 0 R")
+    assert raw.contains("/F5 11 Tf")
+}
+
 priv fn docx_import_fails(body: str) -> bool {
     let Option.Some(raw) = (try docx_with_body(body)).ok() else { return false }
     (try import_docx(raw)).ok() is .None
@@ -157,4 +210,9 @@ test "unclosed AlternateContent fails instead of hiding the rest" {
 
 test "unclosed paragraph fails instead of losing text" {
     assert docx_import_fails("<w:p><w:r><w:t>x</w:t></w:r>")
+}
+
+test "symbol with a control code becomes a replacement character" {
+    let body = "<w:p><w:r><w:sym w:font=\"Arial\" w:char=\"FFFF\"/><w:sym w:font=\"Arial\" w:char=\"000C\"/></w:r></w:p>"
+    assert import_docx(docx_with_body(body)?)?.paragraphs[0].text == "\u{FFFD}\u{FFFD}"
 }

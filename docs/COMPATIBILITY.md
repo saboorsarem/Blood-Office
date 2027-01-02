@@ -41,6 +41,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Bold / italic / underline | Yes | Yes | Yes | Per word, with size, color, font, highlight, strike and super/subscript |
 | Strikethrough, subscript/superscript, highlight | Yes | Yes | No | `w:strike`, `w:vertAlign`, `w:shd` fill; PDF renderer approximates sub/sup by a smaller size |
 | Font family | Yes | Yes | No | `w:rFonts` ascii/hAnsi; PDF uses the built-in Helvetica/Courier faces |
+| Symbols (`w:sym`) | Partial | No | Partial | Wingdings and Symbol glyphs map to Unicode on import (unknown symbol-font glyphs become U+FFFD); PDF draws common checks, crosses, boxes, squares and arrows with ZapfDingbats |
 | Indents and line spacing | Yes | Yes | No | `w:ind` left/right/firstLine in twips and `w:spacing` line (240 = single) in twips |
 | Font size | Yes | Yes | Yes | Stored in points |
 | Text color | Yes | Yes | Yes | Hex RGB; PDF writes exact RGB values via the `rg` operator |
@@ -55,7 +56,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Tracked changes | Yes | Yes | No | `w:ins` / `w:del` revisions map to `WPara.rev`; accept/reject consolidates them |
 | Comments | No | No | No | — |
 | Hyperlinks | Partial | No | No | Link text is preserved; the link target is dropped |
-| Embedded fonts | No | No | No | PDF uses the standard Type1 fonts Helvetica, Helvetica-Bold, Helvetica-Oblique, and Courier |
+| Embedded fonts | No | No | No | PDF uses the standard Type1 fonts Helvetica, Helvetica-Bold, Helvetica-Oblique, Courier, and ZapfDingbats |
 | Page size and margins | Yes | Yes | A4 | `orientation` (portrait/landscape) and `margin_*` in twips round-trip via `w:pgSz` / `w:pgMar`; PDF stays A4 |
 
 ### 2.2 Markdown mapping
@@ -76,7 +77,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 - PDF version 1.4, single content stream per page, classic cross-reference table, `%%EOF` trailer.
 - Word-wrapped paragraphs using per-font character-width estimates; pagination on A4.
 - Page numbers rendered in the bottom margin.
-- Text is extractable and searchable (standard WinAnsi encoding, no outlines).
+- Text is extractable and searchable (standard WinAnsi encoding, plus ZapfDingbats for supported symbol glyphs; no outlines).
 
 ---
 

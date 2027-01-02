@@ -521,6 +521,73 @@ priv struct DocxParaSaved {
     after_inner: bool = false
 }
 
+fn docx_hex_digit(c: u8) -> u8 {
+    if c >= '0' && c <= '9' { return c - '0' }
+    if c >= 'a' && c <= 'f' { return c - 'a' + 10u8 }
+    if c >= 'A' && c <= 'F' { return c - 'A' + 10u8 }
+    255
+}
+
+fn docx_hex_u32(raw: str) -> u32 {
+    let v: u32 = 0
+    let count = 0u64
+    for i in 0..raw.len() {
+        let d = docx_hex_digit(raw.byte(i))
+        if d == 255 { continue }
+        if count >= 8u64 { continue }
+        v = v * 16u32 + d.to_u32()
+        count += 1
+    }
+    v
+}
+
+fn docx_utf8_char(cp: u32) -> str {
+    let c = if cp > 0x10FFFFu32 || cp < 32u32 || cp == 0xFFFEu32 || cp == 0xFFFFu32 || (cp >= 0xD800u32 && cp <= 0xDFFFu32) { 0xFFFDu32 } else { cp }
+    let out = std.bytes.Bytes.new()
+    if c <= 0x7Fu32 {
+        out.push_byte(c.to_u8())
+    } else if c <= 0x7FFu32 {
+        out.push_byte((0xC0u32 | (c >> 6u32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    } else if c <= 0xFFFFu32 {
+        out.push_byte((0xE0u32 | (c >> 12u32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    } else {
+        out.push_byte((0xF0u32 | (c >> 18u32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 12u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | ((c >> 6u32) & 0x3Fu32)).to_u8())
+        out.push_byte((0x80u32 | (c & 0x3Fu32)).to_u8())
+    }
+    out.to_str() ?? ""
+}
+
+fn docx_sym_char(font: str, raw: str) -> str {
+    let cp = docx_hex_u32(raw)
+    if cp >= 0xF000u32 && cp <= 0xF0FFu32 {
+        let mapped: u32 = 0u32
+        if font == "Wingdings" {
+            mapped = match cp {
+                0xF0FCu32 => 0x2713u32
+                0xF0FBu32 => 0x2717u32
+                0xF0FEu32 => 0x2611u32
+                0xF0A8u32 | 0xF06Fu32 => 0x2610u32
+                0xF0FDu32 => 0x2612u32
+                0xF0A7u32 => 0x25AAu32
+                0xF0D8u32 => 0x27A2u32
+                0xF0E0u32 => 0x2192u32
+                _ => 0xFFFDu32
+            }
+        } else if font == "Symbol" && cp == 0xF0B7u32 {
+            mapped = 0x2022u32
+        } else {
+            mapped = 0xFFFDu32
+        }
+        return docx_utf8_char(mapped)
+    }
+    docx_utf8_char(cp)
+}
+
 fn docx_append_part(mut buf: std.bytes.Bytes, piece: str, sep: bool) {
     if piece.is_empty() { return }
     if sep && buf.len() > 0 && buf.view_of()[buf.len() - 1] != '\n' { buf.push_str("\n") }
@@ -816,6 +883,8 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\n")
                 } else if in_p && is_empty && token.named(buf, "tab") {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\t")
+                } else if in_p && (is_start || is_empty) && token.named(buf, "sym") {
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, docx_sym_char(xml_attr(buf, token, "font"), xml_attr(buf, token, "char")))
                 } else if in_p && (is_empty || is_start) && token.named(buf, "pStyle") {
                     let sid = xml_attr(buf, token, "val")
                     let st = docx_style_from_id(sid)
