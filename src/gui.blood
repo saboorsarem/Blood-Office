@@ -288,7 +288,7 @@ fn draw_modal_box(mut v: ui.View<Msg>, s: State) {
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     if s.presenting {
-        draw_present(s, mut v)
+        if s.presenter { draw_presenter(s, mut v) } else { draw_present(s, mut v) }
         return
     }
     let root_bg = v.style(st_box(theme_bg(s.dark_mode), 0.0, 0.0, 0.0))
@@ -464,35 +464,46 @@ fn start_state(initial_tab: u64, present_mode: bool) -> State needs { std.sys.En
     st
 }
 
-fn send_msg(mut r: ui.app.Runner<ui.app.Main, Msg>, mut s: State, move msg: Msg) needs { std.sys.Env, std.sys.Fs, ui.WindowHost, ui.desktop.Host, LinuxPortal, WindowIcon } {
-    let _ = r.send(mut s, ui.app.MAIN, move msg, { (mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) -> () => on(mut s, move msg, mut cmds) })
+fn send_msg(mut r: ui.app.Runner<WinId, Msg>, mut s: State, id: WinId, move msg: Msg) needs { std.sys.Env, std.sys.Fs, ui.WindowHost, ui.desktop.Host, LinuxPortal, WindowIcon } {
+    let _ = r.send(mut s, id, move msg, { (mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) -> () => on(mut s, move msg, mut cmds) })
 }
 
 pub fn run_gui_app(initial_tab: u64, present_mode: bool) -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Fs, ui.WindowHost, ui.desktop.Host, LinuxPortal, WindowIcon } {
     install_window_icon()
     let s = start_state(initial_tab, present_mode)
     calc_load_field(mut s)
-    let r = ui.app.Runner.open<ui.app.Main, Msg>()
+    let r = ui.app.Runner.open<WinId, Msg>()
     defer r.close()
     let started = false
+    let show_placed = false
     let shown_pointer = ui.PointerCursor.Default
     while r.next(
         mut s,
-        { (_s: State, mut sh: ui.app.Shell<ui.app.Main, Msg>) -> () => {
-            sh.window(ui.app.MAIN, "Blood Office", 1240.0, 720.0)
+        { (s: State, mut sh: ui.app.Shell<WinId, Msg>) -> () => {
+            sh.window(.Main, "Blood Office", 1240.0, 720.0)
             sh.on_close(.WinClose)
+            if show_open(s) {
+                sh.window(.Show, show_title(), 960.0, 540.0)
+                sh.on_close(.PresentToggle)
+                if !s.show_paused { sh.every("show-clock", std.time.Duration { ns: 1_000_000_000 }, .PresenterTick) }
+            }
         } },
-        { (_id: ui.app.Main, s: State, mut v: ui.View<Msg>) -> () => draw(s, mut v) },
+        { (id: WinId, s: State, mut v: ui.View<Msg>) -> () => if id == .Show { draw_show(s, mut v) } else { draw(s, mut v) } },
         { (mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) -> () => on(mut s, move msg, mut cmds) }
     ) {
         if !started {
-            if !r.is_open(ui.app.MAIN) { return 2 }
+            if !r.is_open(.Main) { return 2 }
             started = true
-            if s.active == TAB_CALC { send_msg(mut r, mut s, .CalcRelease) }
-            if s.active == TAB_WRITER { send_msg(mut r, mut s, .WPage(0, .Release)) }
+            if s.active == TAB_CALC { send_msg(mut r, mut s, .Main, .CalcRelease) }
+            if s.active == TAB_WRITER { send_msg(mut r, mut s, .Main, .WPage(0, .Release)) }
         }
-        if load_faces(mut r, mut s) || load_pictures(mut r, mut s) { send_msg(mut r, mut s, .Noop) }
-        let host = r.window_handle(ui.app.MAIN)
+        if !show_open(s) { show_placed = false }
+        else if !show_placed && r.is_open(.Show) {
+            show_placed = true
+            if show_on_other_screen() { send_msg(mut r, mut s, .Show, .WinMaximize) }
+        }
+        if load_faces(mut r, mut s) || load_pictures(mut r, mut s) { send_msg(mut r, mut s, .Main, .Noop) }
+        let host = r.window_handle(.Main)
         let pointer = if s.active == TAB_CALC { s.c_pointer } else if s.active == TAB_WRITER && s.w_ed.over { ui.PointerCursor.Text } else { ui.PointerCursor.Default }
         if pointer != shown_pointer {
             let _ = ui.WindowHost.set_cursor(host, pointer.raw())
@@ -506,7 +517,7 @@ pub fn run_gui_app(initial_tab: u64, present_mode: bool) -> u8 needs { std.sys.P
             s.clip_ask = false
             if ui.engine.host_clipboard_read(host) is .Some(text) {
                 let msg: Msg = if s.active == TAB_WRITER { .WPage(s.w_ed.scroll, .Paste(text)) } else { .CalcPaste(text) }
-                send_msg(mut r, mut s, move msg)
+                send_msg(mut r, mut s, .Main, move msg)
             }
         }
     }

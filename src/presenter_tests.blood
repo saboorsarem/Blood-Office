@@ -1,0 +1,48 @@
+namespace office
+
+test "presenter view opens the show window and the end of the deck closes it" {
+    let s = initial_state(2)
+    assert !show_open(s)
+    apply_ui_msg(mut s, .PresenterStart)
+    assert show_open(s)
+    s.slides.active = s.slides.slides.len() - 1
+    assert slide_after(s) is .None
+    apply_ui_msg(mut s, .PresentNext)
+    assert !show_open(s)
+}
+
+test "the plain show stays in one window after presenter view" {
+    let s = initial_state(2)
+    apply_ui_msg(mut s, .PresenterStart)
+    apply_ui_msg(mut s, .PresentToggle)
+    assert !s.presenting
+    apply_ui_msg(mut s, .PresentToggle)
+    assert s.presenting && !show_open(s)
+    apply_ui_msg(mut s, .PresenterStart)
+    apply_ui_msg(mut s, .SlideShowFromStart)
+    assert s.presenting && !show_open(s)
+}
+
+test "the show clock counts, pauses and starts again at zero" {
+    let s = initial_state(2)
+    apply_ui_msg(mut s, .PresenterTick)
+    assert s.show_secs == 0
+    apply_ui_msg(mut s, .PresenterStart)
+    apply_ui_msg(mut s, .PresenterTick)
+    apply_ui_msg(mut s, .PresenterTick)
+    assert s.show_secs == 2
+    apply_ui_msg(mut s, .PresenterPause)
+    apply_ui_msg(mut s, .PresenterTick)
+    assert s.show_secs == 2
+    apply_ui_msg(mut s, .PresenterReset)
+    assert s.show_secs == 0
+    apply_ui_msg(mut s, .PresentToggle)
+    apply_ui_msg(mut s, .PresenterStart)
+    assert !s.show_paused
+}
+
+test "the show clock reads as minutes and hours" {
+    assert show_clock(0) == "0:00"
+    assert show_clock(65) == "1:05"
+    assert show_clock(3661) == "1:01:01"
+}
