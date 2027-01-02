@@ -40,7 +40,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Page breaks | Yes | Yes | Yes | `<w:br w:type="page"/>` maps to U+000C and `w:pageBreakBefore` round-trips; PDF starts a new page, while column breaks stay line breaks and form feeds become line breaks in text exports |
 | Non-breaking and soft hyphens | Yes | Yes | Yes | `<w:noBreakHyphen/>` maps to U+2011 and `<w:softHyphen/>` to U+00AD; PDF draws U+2011 as `-` and breaks at U+00AD with a trailing `-` |
 | Paragraph styles | Partial | Yes | Yes | Normal, Title, Subtitle, Heading 1–3, Quote, Code; unknown style names map to Normal |
-| Bold / italic / underline | Yes | Yes | Yes | Per word, with size, color, font, highlight, strike and super/subscript |
+| Bold / italic / underline | Yes | Yes | Yes | Per word, with size, color, font, highlight, strike and super/subscript; PDF draws underlines under underlined runs and leaves list markers unlined |
 | Strikethrough, subscript/superscript, highlight | Yes | Yes | No | `w:strike`, `w:vertAlign`, `w:shd` fill; PDF renderer approximates sub/sup by a smaller size |
 | Hidden text | Yes | Yes | Omitted | `w:vanish` stays in the model and saved DOCX; PDF leaves it out, and wholly hidden paragraphs take no space or list number; hidden text in table cells still prints |
 | Font family | Yes | Yes | No | `w:rFonts` ascii/hAnsi; PDF uses the built-in Helvetica/Courier faces |

@@ -223,6 +223,18 @@ pub fn pdf_text_width(text: str, size: u64, font: u64) -> f64 {
     size.to_f64() * units.to_f64() / 1000.0
 }
 
+/// Draws underlines for every underlined styled run on a line.
+fn pdf_run_line_underline(mut buf: std.bytes.Bytes, p: WPara, line: str, start: u64, x0: f64, y: f64) {
+    let x = x0
+    let (runs, _end) = pdf_line_runs(p, line, start)
+    for run in runs {
+        let sz = pdf_size(run.fmt.size_pt)
+        let w = pdf_text_width(line[run.from..run.to], sz, pdf_font(p, run.fmt))
+        if run.fmt.underline { pdf_rule(mut buf, x, y, w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), parse_hex_color(run.fmt.color)) }
+        x += w
+    }
+}
+
 /// Width in points of a styled run line starting at paragraph offset `start`.
 fn pdf_run_line_width(p: WPara, line: str, start: u64) -> f64 {
     let total = 0.0
@@ -424,6 +436,13 @@ priv fn rgb_pdf_tuple(rgb: u32) -> str {
     "${format_decimal(r, 3, true)} ${format_decimal(g, 3, true)} ${format_decimal(b, 3, true)}"
 }
 
+/// Draws one horizontal rule along a text run at `y + offset` in the page stream.
+fn pdf_rule(mut buf: std.bytes.Bytes, x: f64, y: f64, width: f64, offset: f64, thickness: f64, color: u32) {
+    if width <= 0.0 { return }
+    let ly = y + offset
+    buf.push_str("${rgb_pdf_tuple(color)} RG ${format_decimal(thickness, 2, true)} w ${format_decimal(x, 1, true)} ${format_decimal(ly, 1, true)} m ${format_decimal(x + width, 1, true)} ${format_decimal(ly, 1, true)} l S\n")
+}
+
 fn pdf_font(p: WPara, fmt: WFmt) -> u64 {
     if p.style == "Code" { 4 } else if fmt.bold { 2 } else if fmt.italic { 3 } else { 1 }
 }
@@ -604,10 +623,14 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
                     if p.spans.is_empty() {
                         let ops = pdf_text_ops(line_text, font, sz)
                         page_buf.push_str("BT /F${font} ${sz} Tf ${col} rg 1 0 0 1 ${xs} ${ys} Tm ${ops}ET\n")
+                        let text_w = pdf_text_width(raw_line, sz, font)
+                        let text_x = x_line + line_w - text_w
+                        if p.underline { pdf_rule(mut page_buf, text_x, y, text_w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), parse_hex_color(p.color)) }
                     } else {
                         let mark = if first { "/F1 ${sz} Tf ${col} rg (${prefix}) Tj " } else { "" }
                         let runs = std.text.from_utf8_lossy(pdf_run_line(sp, raw_line, start_at).view_of())
                         page_buf.push_str("BT 1 0 0 1 ${xs} ${ys} Tm ${mark}${runs}ET\n")
+                        pdf_run_line_underline(mut page_buf, sp, raw_line, start_at, if first { x_line + pdf_text_width(prefix, sz, 1) } else { x_line }, y)
                     }
                     if !marker_done && (p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2") && !p.text.trim().is_empty() {
                         marks.push((outline_title.clone(), pages.len(), y))

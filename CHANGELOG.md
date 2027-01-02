@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Writer preserves manual and paragraph page breaks (`w:br w:type="page"`, `w:pageBreakBefore`) in DOCX and PDF, keeping column breaks as line breaks and treating form feeds as line breaks in text exports.
 - Writer keeps hidden (`w:vanish`) runs in the model and saved DOCX but omits them from PDF output, including hidden paragraphs that should take no space or list number. Hidden text in table cells still prints.
 - Writer PDF export centers and right-aligns lines using exact Helvetica width metrics, including styled runs and list markers.
+- Writer PDF export draws underlines under underlined runs and whole paragraphs at the aligned position, leaving list markers unlined.
 
 ### Changed
 
