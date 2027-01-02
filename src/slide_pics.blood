@@ -50,27 +50,35 @@ pub fn picture_shrink(px: Picture, edge: u64) -> Picture {
     Picture { w, h, rgba }
 }
 
-fn has_picture(s: State, key: str) -> bool {
-    for pic in s.pics { if pic.key == key { return true } }
+fn has_picture(pics: Vec<SlidePic>, key: str) -> bool {
+    for pic in pics { if pic.key == key { return true } }
     false
 }
 
-pub fn load_pictures(mut r: ui.app.Runner<ui.app.Main, Msg>, mut s: State) -> bool needs { ui.WindowHost } {
-    if s.active != TAB_SLIDES { return false }
+fn load_into(mut r: ui.app.Runner<WinId, Msg>, id: WinId, mut pics: Vec<SlidePic>, sl: Slide, size: str) -> bool needs { ui.WindowHost } {
     let changed = false
-    for sh in slide_shapes(s.slides.slides[s.slides.active], s.slides.size) {
+    for sh in slide_shapes(sl, size) {
         if sh.kind != "picture" { continue }
         let key = picture_key(sh)
-        if has_picture(s, key) { continue }
+        if has_picture(pics, key) { continue }
         let pic = SlidePic { key }
         if shape_picture(sh) is .Some(full) {
             let px = picture_shrink(full, PICTURE_EDGE)
             pic.w = px.w.to_f32()
             pic.h = px.h.to_f32()
-            let _ = r.with_window(ui.app.MAIN, |mut w| { pic.id = w.upload_image(px.rgba.view_of(), px.w, px.h) })
+            let _ = r.with_window(id, |mut w| { pic.id = w.upload_image(px.rgba.view_of(), px.w, px.h) })
         }
-        s.pics.push(pic)
+        pics.push(pic)
         changed = true
     }
+    changed
+}
+
+pub fn load_pictures(mut r: ui.app.Runner<WinId, Msg>, mut s: State) -> bool needs { ui.WindowHost } {
+    if s.active != TAB_SLIDES { return false }
+    let changed = load_into(mut r, .Main, mut s.pics, s.slides.slides[s.slides.active], s.slides.size)
+    if !show_open(s) { s.show_pics.clear(); return changed }
+    if slide_after(s) is .Some(ix) && load_into(mut r, .Main, mut s.pics, s.slides.slides[ix], s.slides.size) { changed = true }
+    if r.is_open(.Show) && load_into(mut r, .Show, mut s.show_pics, s.slides.slides[s.slides.active], s.slides.size) { changed = true }
     changed
 }

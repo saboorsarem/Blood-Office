@@ -256,20 +256,24 @@ pub fn flash_fill_apply(mode: str, input: str) -> str {
     if mode == "last_word" { return word_at(text.clone(), 0u64, true) }
     if mode == "initials" {
         let words = text.split(" ")
-        let out = ""
+        let out = std.bytes.Bytes.new()
         for w in words {
-            if !w.trim().is_empty() { out = "${out}${w.trim()[0..1]}" }
+            let t = w.trim()
+            if !t.is_empty() {
+                let end: u64 = 1
+                while end < t.len() && !t.is_char_boundary(end) { end += 1 }
+                out.push_str(t[0..end].clone())
+            }
         }
-        return out
+        return out.to_str() ?? ""
     }
     if mode == "digits" {
-        let out = ""
+        let out = std.bytes.Bytes.new()
         for i in 0..text.len() {
-            let ch = text[i..i + 1]
-            let b = ch.byte(0)
-            if b >= 48u8 && b <= 57u8 { out = "${out}${ch}" }
+            let b = text.byte(i)
+            if b >= 48u8 && b <= 57u8 { out.push_byte(b) }
         }
-        return out
+        return out.to_str() ?? ""
     }
     if mode == "before_at" { return before_char(text.clone(), "@") }
     if mode == "after_at" { return after_char(text.clone(), "@") }
@@ -292,17 +296,15 @@ fn word_at(text: str, _unused: u64, last: bool) -> str {
 }
 
 fn before_char(text: str, ch: str) -> str {
-    for i in 0..text.len() {
-        if text[i..i + 1] == ch { return text[0..i].clone() }
-    }
-    text.clone()
+    if ch.is_empty() { return text.clone() }
+    let i = text.find(ch) catch { std.NotFound { .. } => return text.clone() }
+    text[0..i].clone()
 }
 
 fn after_char(text: str, ch: str) -> str {
-    for i in 0..text.len() {
-        if text[i..i + 1] == ch { return text[i + 1u64..text.len()].clone() }
-    }
-    text.clone()
+    if ch.is_empty() { return text.clone() }
+    let i = text.find(ch) catch { std.NotFound { .. } => return text.clone() }
+    text[i + ch.len()..text.len()].clone()
 }
 
 /// Flash Fill a column: takes the first `sample_rows` filled cells of `src_col`/`dst_col`

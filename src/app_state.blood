@@ -255,6 +255,10 @@ pub enum Msg {
     PresentToggle
     PresentNext
     PresentPrev
+    PresenterStart
+    PresenterTick
+    PresenterPause
+    PresenterReset
 }
 
 pub struct State {
@@ -330,6 +334,12 @@ pub struct State {
     pub rule_color: str = "D62839"
     pub status: str = "Welcome to Blood Office — native Writer, Calc, and Slides in Blood."
     pub presenting: bool = false
+    /// Show the notes here and the slides in a second window while presenting.
+    pub presenter: bool = false
+    pub show_secs: u64 = 0
+    pub show_paused: bool = false
+    /// Pictures belong to the window that loaded them, so the show window has its own.
+    pub show_pics: Vec<SlidePic> = []
     /// True while running the offscreen `--headless-render` smoke capture.
     pub headless: bool = false
     pub sidebar_open: bool = true
@@ -1498,7 +1508,7 @@ pub fn apply_ui_msg(mut s: State, move msg: Msg) {
         .SlidePen(p) => { s.slide_pen = p; s.slide_draw = true }
         .SlideDrawToggle => { s.slide_draw = !s.slide_draw }
         .SlideInkClear => { s.slide_draw = false; s.status = "Ink layer cleared." }
-        .SlideShowFromStart => { if s.slides.slides.len() > 0 { s.slides.active = 0 }; s.presenting = true; s.modal = "" }
+        .SlideShowFromStart => { if s.slides.slides.len() > 0 { s.slides.active = 0 }; s.presenting = true; s.presenter = false; s.modal = "" }
         .SlideClearRecording => { s.slide_recording = ""; s.status = "Recording cleared." }
         .SlideToggleNotes => { s.notes_open = !s.notes_open }
         .SlideHideToggle => {
@@ -1555,9 +1565,13 @@ pub fn apply_ui_msg(mut s: State, move msg: Msg) {
             }
         }
         .SNotesInput(t) => { if s.slides.active < s.slides.slides.len() { s.slides.slides[s.slides.active].notes = t; s.s_dirty = true } }
-        .PresentToggle => { s.presenting = !s.presenting; s.modal = "" }
+        .PresentToggle => { s.presenting = !s.presenting; s.presenter = false; s.modal = "" }
         .PresentNext => { if s.slides.active + 1 < s.slides.slides.len() { s.slides.active += 1 } else { s.presenting = false } }
         .PresentPrev => { if s.slides.active > 0 { s.slides.active -= 1 } }
+        .PresenterStart => { s.presenting = true; s.presenter = true; s.show_secs = 0; s.show_paused = false; s.modal = "" }
+        .PresenterTick => { if show_open(s) && !s.show_paused { s.show_secs += 1 } }
+        .PresenterPause => { s.show_paused = !s.show_paused }
+        .PresenterReset => { s.show_secs = 0 }
         .ToggleSidebar => { s.sidebar_open = !s.sidebar_open; s.help_open = false }
         .ToggleOutline => { s.outline_open = !s.outline_open }
         .ToggleRibbon => { s.ribbon_open = !s.ribbon_open }
