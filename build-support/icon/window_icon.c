@@ -10,6 +10,14 @@ typedef struct IconWindowSearch {
     HWND hwnd;
 } IconWindowSearch;
 
+/* Must match show_title() in src/presenter.blood. */
+static const wchar_t SHOW_TITLE[] = L"Blood Office Slide Show";
+
+static BOOL is_show_window(HWND hwnd) {
+    wchar_t title[64];
+    return GetWindowTextW(hwnd, title, 64) > 0 && lstrcmpW(title, SHOW_TITLE) == 0;
+}
+
 static BOOL CALLBACK find_process_window(HWND hwnd, LPARAM lparam) {
     IconWindowSearch *search = (IconWindowSearch *)lparam;
     DWORD pid = 0;
@@ -17,6 +25,7 @@ static BOOL CALLBACK find_process_window(HWND hwnd, LPARAM lparam) {
     if (pid != search->pid) return TRUE;
     if (!IsWindowVisible(hwnd)) return TRUE;
     if (GetWindow(hwnd, GW_OWNER) != NULL) return TRUE;
+    if (is_show_window(hwnd)) return TRUE;
     search->hwnd = hwnd;
     return FALSE;
 }
@@ -27,6 +36,44 @@ static HWND find_main_hwnd(void) {
     search.hwnd = NULL;
     EnumWindows(find_process_window, (LPARAM)&search);
     return search.hwnd;
+}
+
+static BOOL CALLBACK find_show_window(HWND hwnd, LPARAM lparam) {
+    IconWindowSearch *search = (IconWindowSearch *)lparam;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (pid != search->pid || !is_show_window(hwnd)) return TRUE;
+    search->hwnd = hwnd;
+    return FALSE;
+}
+
+typedef struct ScreenSearch {
+    HMONITOR taken;
+    RECT area;
+    BOOL found;
+} ScreenSearch;
+
+static BOOL CALLBACK find_other_screen(HMONITOR screen, HDC dc, LPRECT area, LPARAM lparam) {
+    ScreenSearch *search = (ScreenSearch *)lparam;
+    (void)dc;
+    if (screen == search->taken) return TRUE;
+    search->area = *area;
+    search->found = TRUE;
+    return FALSE;
+}
+
+/* Moves the show window to a screen the editor is not on. Returns 0 when there is none. */
+int blood_office_show_on_other_screen(void) {
+    IconWindowSearch show = { GetCurrentProcessId(), NULL };
+    ScreenSearch screen = { NULL, { 0, 0, 0, 0 }, FALSE };
+    HWND editor = find_main_hwnd();
+    EnumWindows(find_show_window, (LPARAM)&show);
+    if (editor == NULL || show.hwnd == NULL) return 0;
+    screen.taken = MonitorFromWindow(editor, MONITOR_DEFAULTTONEAREST);
+    EnumDisplayMonitors(NULL, NULL, find_other_screen, (LPARAM)&screen);
+    if (!screen.found) return 0;
+    return SetWindowPos(show.hwnd, NULL, screen.area.left + 40, screen.area.top + 40, 0, 0,
+                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) ? 1 : 0;
 }
 
 static void apply_dwm_theme(HWND hwnd, BOOL dark) {
@@ -45,7 +92,7 @@ static void apply_dwm_theme(HWND hwnd, BOOL dark) {
         }
         FreeLibrary(dwm);
     }
-    SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+    SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     RedrawWindow(hwnd, NULL, NULL, RDW_FRAME | RDW_INVALIDATE | RDW_UPDATENOW);
 }
 
@@ -84,6 +131,7 @@ void blood_office_set_dark_titlebar(int dark) {
 #else
 void blood_office_install_window_icon(void) {}
 void blood_office_set_dark_titlebar(int dark) { (void)dark; }
+int blood_office_show_on_other_screen(void) { return 0; }
 #endif
 
 #ifndef __APPLE__
