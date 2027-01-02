@@ -107,6 +107,17 @@ fn draw_slide_static_content(mut v: ui.View<Msg>, sl: Slide, scale: f32) {
     }
 }
 
+/// The headless capture script presses Space, which must not change the captured slide.
+pub fn present_key(key: ui.KeyIn, headless: bool) -> Option<Msg> {
+    match key {
+        .Right | .Enter | .PageDown => .Some(Msg.PresentNext)
+        .Space => if headless { .None } else { .Some(Msg.PresentNext) }
+        .Left | .PageUp => .Some(Msg.PresentPrev)
+        .Escape => .Some(Msg.PresentToggle)
+        _ => .None
+    }
+}
+
 pub fn draw_present(s: State, mut v: ui.View<Msg>) {
     let sl = s.slides.slides[s.slides.active]
     let bg_st = v.style(st_box(theme_present(), 24.0, 18.0, 0.0))
@@ -132,12 +143,10 @@ pub fn draw_present(s: State, mut v: ui.View<Msg>) {
             prim_btn(mut v, "pr-next", "Next ▶", .PresentNext)
             sec_btn(mut v, s.dark_mode, "pr-exit", "Exit (Esc)", .PresentToggle)
         }
-        v.key(ui.KeyIn.Escape, ui.Mods {}, .PresentToggle)
-        v.key(ui.KeyIn.Right, ui.Mods {}, .PresentNext)
-        v.key(ui.KeyIn.Enter, ui.Mods {}, .PresentNext)
-        v.key(ui.KeyIn.PageDown, ui.Mods {}, .PresentNext)
-        v.key(ui.KeyIn.Left, ui.Mods {}, .PresentPrev)
-        v.key(ui.KeyIn.PageUp, ui.Mods {}, .PresentPrev)
+        let keys: [ui.KeyIn; 7] = [ui.KeyIn.Escape, ui.KeyIn.Right, ui.KeyIn.Enter, ui.KeyIn.PageDown, ui.KeyIn.Space, ui.KeyIn.Left, ui.KeyIn.PageUp]
+        for key in keys {
+            if present_key(key, s.headless) is .Some(msg) { v.key(key, ui.Mods {}, msg) }
+        }
     }
 }
 
