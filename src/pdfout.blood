@@ -224,13 +224,20 @@ pub fn pdf_text_width(text: str, size: u64, font: u64) -> f64 {
 }
 
 fn pdf_ink_color(fmt: WFmt) -> u32 {
-    if fmt.rev == "del" || fmt.rev == "ins" { 0x0646A2u32 } else { parse_hex_color(fmt.color) }
+    if fmt.rev == "movefrom" || fmt.rev == "moveto" { 0x008000u32 } else if fmt.rev != "" { 0x0646A2u32 } else { parse_hex_color(fmt.color) }
 }
 
 /// Draws the rule that marks tracked text: through a deletion, under an insertion.
 fn pdf_rev_rules(mut buf: std.bytes.Bytes, x: f64, y: f64, w: f64, size: f64, rev: str) {
     if rev == "del" { pdf_rule(mut buf, x, y, w, 0.26 * size, 0.05 * size, 0x0646A2u32) }
     else if rev == "ins" { pdf_rule(mut buf, x, y, w, -0.1 * size, 0.05 * size, 0x0646A2u32) }
+    else if rev == "movefrom" {
+        pdf_rule(mut buf, x, y, w, 0.2 * size, 0.05 * size, 0x008000u32)
+        pdf_rule(mut buf, x, y, w, 0.3 * size, 0.05 * size, 0x008000u32)
+    } else if rev == "moveto" {
+        pdf_rule(mut buf, x, y, w, -0.1 * size, 0.05 * size, 0x008000u32)
+        pdf_rule(mut buf, x, y, w, -0.2 * size, 0.05 * size, 0x008000u32)
+    }
 }
 
 /// Draws underlines and tracked-change rules for every styled run on a line.

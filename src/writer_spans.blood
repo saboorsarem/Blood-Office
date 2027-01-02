@@ -12,7 +12,7 @@ pub struct WFmt {
     pub highlight: str = ""
     pub font: str = ""
     pub vert: str = ""
-    /// Per-run tracked-changes state: "" (normal), "ins", "del".
+    /// Per-run tracked-changes state: "" (normal), "ins", "del", "movefrom", "moveto".
     pub rev: str = ""
 }
 
@@ -158,10 +158,10 @@ pub fn para_cut(p: WPara, from: u64, to: u64) -> WPara {
 }
 
 /// Tracked text that accepting the changes removes.
-pub fn rev_removes(rev: str) -> bool { rev == "del" }
+pub fn rev_removes(rev: str) -> bool { rev == "del" || rev == "movefrom" }
 
 /// Tracked text that accepting the changes keeps.
-pub fn rev_adds(rev: str) -> bool { rev == "ins" }
+pub fn rev_adds(rev: str) -> bool { rev == "ins" || rev == "moveto" }
 
 /// Settles tracked runs: accepting or rejecting drops one side, the rest becomes normal text.
 pub fn para_settle_rev(p: WPara, accept: bool) -> WPara {
