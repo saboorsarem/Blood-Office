@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Writer keeps hidden (`w:vanish`) runs in the model and saved DOCX but omits them from PDF output, including hidden paragraphs that should take no space or list number. Hidden text in table cells still prints.
 - Writer PDF export centers and right-aligns lines using exact Helvetica width metrics, including styled runs and list markers.
 - Writer PDF export draws underlines under underlined runs and whole paragraphs at the aligned position, leaving list markers unlined.
+- Writer records DOCX revision state per run so deleted and inserted text exports back inside `w:del` / `w:ins` and prints in the PDF marked with a strike-through or underline instead of as normal text, and accept / reject settle every tracked run. Tracked text in table cells is not marked yet.
 
 ### Changed
 

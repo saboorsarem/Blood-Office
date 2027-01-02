@@ -56,7 +56,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Images, shapes, charts | No | No | No | — |
 | Headers and footers | Yes | Yes | No | `header1.xml` / `footer1.xml` parts with `w:headerReference` / `w:footerReference` |
 | Footnotes, fields | No | No | No | — |
-| Tracked changes | Yes | Yes | No | `w:ins` / `w:del` revisions map to `WPara.rev`; accept/reject consolidates them |
+| Tracked changes | Yes | Yes | Yes | `w:ins` / `w:del` are tracked per run (`WFmt.rev`) and map to `WPara.rev` when a whole paragraph shares one revision; edited paragraphs export each run inside its revision mark, and PDF prints insertions underlined and deletions struck through in revision blue; accept/reject settles every tracked run; tracked text in table cells is not marked |
 | Comments | No | No | No | — |
 | Hyperlinks | Partial | No | No | Link text is preserved; the link target is dropped |
 | Embedded fonts | No | No | No | PDF uses the standard Type1 fonts Helvetica, Helvetica-Bold, Helvetica-Oblique, Courier, and ZapfDingbats |

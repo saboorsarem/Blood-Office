@@ -223,14 +223,25 @@ pub fn pdf_text_width(text: str, size: u64, font: u64) -> f64 {
     size.to_f64() * units.to_f64() / 1000.0
 }
 
-/// Draws underlines for every underlined styled run on a line.
-fn pdf_run_line_underline(mut buf: std.bytes.Bytes, p: WPara, line: str, start: u64, x0: f64, y: f64) {
+fn pdf_ink_color(fmt: WFmt) -> u32 {
+    if fmt.rev == "del" || fmt.rev == "ins" { 0x0646A2u32 } else { parse_hex_color(fmt.color) }
+}
+
+/// Draws the rule that marks tracked text: through a deletion, under an insertion.
+fn pdf_rev_rules(mut buf: std.bytes.Bytes, x: f64, y: f64, w: f64, size: f64, rev: str) {
+    if rev == "del" { pdf_rule(mut buf, x, y, w, 0.26 * size, 0.05 * size, 0x0646A2u32) }
+    else if rev == "ins" { pdf_rule(mut buf, x, y, w, -0.1 * size, 0.05 * size, 0x0646A2u32) }
+}
+
+/// Draws underlines and tracked-change rules for every styled run on a line.
+fn pdf_run_line_marks(mut buf: std.bytes.Bytes, p: WPara, line: str, start: u64, x0: f64, y: f64) {
     let x = x0
     let (runs, _end) = pdf_line_runs(p, line, start)
     for run in runs {
         let sz = pdf_size(run.fmt.size_pt)
         let w = pdf_text_width(line[run.from..run.to], sz, pdf_font(p, run.fmt))
-        if run.fmt.underline { pdf_rule(mut buf, x, y, w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), parse_hex_color(run.fmt.color)) }
+        if run.fmt.underline { pdf_rule(mut buf, x, y, w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), pdf_ink_color(run.fmt)) }
+        pdf_rev_rules(mut buf, x, y, w, sz.to_f64(), run.fmt.rev)
         x += w
     }
 }
@@ -492,7 +503,7 @@ pub fn pdf_run_line(p: WPara, line: str, start: u64) -> Vec<u8> {
     for run in runs {
         let base_font = pdf_font(p, run.fmt)
         let sz = pdf_size(run.fmt.size_pt)
-        out.push_str("/F${base_font} ${sz} Tf ${rgb_pdf_tuple(parse_hex_color(run.fmt.color))} rg ")
+        out.push_str("/F${base_font} ${sz} Tf ${rgb_pdf_tuple(pdf_ink_color(run.fmt))} rg ")
         out.push_str(pdf_text_ops(line[run.from..run.to], base_font, sz))
     }
     out.into_vec()
@@ -619,18 +630,20 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
                     let x_line = if x_place < margin_x { margin_x } else { x_place }
                     let xs = format_decimal(x_line, 1, true)
                     let ys = format_decimal(y, 1, true)
-                    let col = rgb_pdf_tuple(parse_hex_color(p.color))
+                    let ink = pdf_ink_color(para_fmt(p))
+                    let col = rgb_pdf_tuple(ink)
                     if p.spans.is_empty() {
                         let ops = pdf_text_ops(line_text, font, sz)
                         page_buf.push_str("BT /F${font} ${sz} Tf ${col} rg 1 0 0 1 ${xs} ${ys} Tm ${ops}ET\n")
                         let text_w = pdf_text_width(raw_line, sz, font)
                         let text_x = x_line + line_w - text_w
-                        if p.underline { pdf_rule(mut page_buf, text_x, y, text_w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), parse_hex_color(p.color)) }
+                        if p.underline { pdf_rule(mut page_buf, text_x, y, text_w, -0.1 * sz.to_f64(), 0.05 * sz.to_f64(), ink) }
+                        pdf_rev_rules(mut page_buf, text_x, y, text_w, sz.to_f64(), p.rev)
                     } else {
                         let mark = if first { "/F1 ${sz} Tf ${col} rg (${prefix}) Tj " } else { "" }
                         let runs = std.text.from_utf8_lossy(pdf_run_line(sp, raw_line, start_at).view_of())
                         page_buf.push_str("BT 1 0 0 1 ${xs} ${ys} Tm ${mark}${runs}ET\n")
-                        pdf_run_line_underline(mut page_buf, sp, raw_line, start_at, if first { x_line + pdf_text_width(prefix, sz, 1) } else { x_line }, y)
+                        pdf_run_line_marks(mut page_buf, sp, raw_line, start_at, if first { x_line + pdf_text_width(prefix, sz, 1) } else { x_line }, y)
                     }
                     if !marker_done && (p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2") && !p.text.trim().is_empty() {
                         marks.push((outline_title.clone(), pages.len(), y))

@@ -95,8 +95,25 @@ fn docx_para_props(p: WPara) -> str {
     out.to_str() ?? ""
 }
 
-fn docx_para_xml(p: WPara) -> str {
-    "<w:p>${docx_para_props(p)}${docx_run_xml(p, false)}</w:p>"
+fn docx_rev_wrap(rev: str, rev_id: u64, run: str) -> str {
+    if rev == "ins" { return "<w:ins w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:ins>" }
+    if rev == "del" { return "<w:del w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:del>" }
+    run.clone()
+}
+
+/// Runs of a paragraph with each tracked run in its own revision element.
+fn docx_tracked_runs_xml(p: WPara, mut rev_id: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    for seg in para_segments(p, 0, p.text.len()) {
+        if seg.fmt.rev != "" { rev_id += 1 }
+        out.push_str(docx_rev_wrap(seg.fmt.rev, rev_id, docx_plain_run_xml(para_cut(p, seg.from, seg.to), seg.fmt.rev == "del")))
+    }
+    out.to_str() ?? ""
+}
+
+fn docx_para_xml(p: WPara, mut rev_id: u64) -> str {
+    let runs = if p.spans.is_empty() { docx_plain_run_xml(p, false) } else { docx_tracked_runs_xml(p, mut rev_id) }
+    "<w:p>${docx_para_props(p)}${runs}</w:p>"
 }
 
 fn docx_para_marked_xml(p: WPara, deleted: bool, rev_id: u64) -> str {
@@ -306,7 +323,7 @@ pub fn export_docx(doc: WriterDoc) -> Vec<u8> fails { OError } {
             rev_id += 1
             body.push_str(docx_para_marked_xml(p, true, rev_id))
         } else {
-            body.push_str(docx_para_xml(p))
+            body.push_str(docx_para_xml(p, mut rev_id))
         }
     }
     body.push_str(docx_reference_runs(doc.clone()))
@@ -389,7 +406,7 @@ pub fn export_redline(orig: WriterDoc, rev: WriterDoc) -> RedlineResult fails { 
         let (kind, ai, bi) = op
         if kind == 0 {
             let p = orig.paragraphs[ai]
-            if para_is_table(p) { body.push_str(docx_table_xml(p.table)) } else { body.push_str(docx_para_xml(p)) }
+            if para_is_table(p) { body.push_str(docx_table_xml(p.table)) } else { body.push_str(docx_para_xml(p, mut rev_id)) }
         } else if kind == 1 {
             let p = rev.paragraphs[bi]
             if para_is_table(p) { body.push_str(docx_table_xml(p.table)) } else {
@@ -629,8 +646,18 @@ fn docx_take_runs(mut p: WPara, runs: Vec<WSpan>) {
     if runs.is_empty() { return }
     let main: u64 = 0
     for i in 0..runs.len() { if runs[i].to - runs[i].from > runs[main].to - runs[main].from { main = i } }
-    para_set_fmt(mut p, runs[main].fmt)
+    let base_fmt = runs[main].fmt.clone()
+    let same_rev = true
+    let first_rev = runs[0].fmt.rev.clone()
+    for i in 1..runs.len() { if runs[i].fmt.rev != first_rev { same_rev = false } }
+    if !same_rev { base_fmt.rev = "" }
+    para_set_fmt(mut p, base_fmt)
     para_set_segments(mut p, runs)
+}
+
+/// Kind of tracked change a revision element stands for, or "".
+fn docx_rev_tag(buf: [u8], token: xml.Token) -> str {
+    if token.named(buf, "ins") { "ins" } else if token.named(buf, "del") { "del" } else { "" }
 }
 
 pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
@@ -687,6 +714,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
     let skip_tag: str = ""
     let skip_depth: u64 = 0
     let alt_frames: Vec<DocxAltFrame> = []
+    let revs: Vec<str> = []
 
     loop {
         let step = s.next() catch { _ => fail OError.Invalid { message: "Malformed XML in word/document.xml" } }
@@ -866,7 +894,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     }
                 } else if in_p && is_start && token.named(buf, "r") {
                     run_from = cur_text.len()
-                    para_set_fmt(mut cur, WFmt { size_pt: style_default_size(cur.style), bold: style_default_bold(cur.style) })
+                    para_set_fmt(mut cur, WFmt { size_pt: style_default_size(cur.style), bold: style_default_bold(cur.style), rev: if revs.is_empty() { "" } else { revs[revs.len() - 1].clone() } })
                 } else if in_p && is_end && token.named(buf, "r") {
                     if cur_text.len() > run_from { runs.push(WSpan { from: run_from, to: cur_text.len(), fmt: para_fmt(cur) }) }
                 } else if in_p && (is_start || is_empty) && token.named(buf, "footnoteReference") {
@@ -891,10 +919,10 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     in_t = true
                 } else if is_end && token.named(buf, "delText") {
                     in_t = false
-                } else if in_p && is_start && token.named(buf, "ins") {
-                    cur.rev = "ins"
-                } else if in_p && is_start && token.named(buf, "del") {
-                    cur.rev = "del"
+                } else if in_p && is_start && docx_rev_tag(buf, token) != "" {
+                    revs.push(docx_rev_tag(buf, token))
+                } else if is_end && revs.len() > 0 && docx_rev_tag(buf, token) != "" {
+                    revs.truncate(revs.len() - 1)
                 } else if is_end && token.named(buf, "t") {
                     in_t = false
                 } else if in_t && token.kind is .Text {
@@ -1002,7 +1030,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
         }
     }
     // An unclosed element would silently hide or mark everything after it.
-    if skip_depth > 0 || alt_frames.len() > 0 || para_depth > 0 {
+    if skip_depth > 0 || alt_frames.len() > 0 || para_depth > 0 || revs.len() > 0 {
         fail OError.Invalid { message: "Malformed XML in word/document.xml" }
     }
     if paras.is_empty() { paras.push(WPara {}) }

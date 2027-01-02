@@ -102,7 +102,7 @@ pub fn para_fingerprint(p: WPara) -> str {
     out.push_str("\u{1}")
     // Newer fields count only when set, so keys in saved .bdoc files still match.
     if p.page_break_before { out.push_str("page\u{1}") }
-    for span in p.spans { out.push_str("${span.from}-${span.to}:${span.fmt.bold}${span.fmt.italic}${span.fmt.underline}${span.fmt.strike}${if span.fmt.hidden { "hidden" } else { "" }}${span.fmt.size_pt}/${span.fmt.color}/${span.fmt.highlight}/${span.fmt.font}/${span.fmt.vert}\u{1}") }
+    for span in p.spans { out.push_str("${span.from}-${span.to}:${span.fmt.bold}${span.fmt.italic}${span.fmt.underline}${span.fmt.strike}${if span.fmt.hidden { "hidden" } else { "" }}${span.fmt.size_pt}/${span.fmt.color}/${span.fmt.highlight}/${span.fmt.font}/${span.fmt.vert}${if span.fmt.rev == "" { "" } else { "/${span.fmt.rev}" }}\u{1}") }
     out.push_str(p.text)
     if para_is_table(p) {
         out.push_str("\u{2}")
@@ -831,26 +831,24 @@ pub fn writer_merge_template(doc: WriterDoc, fields: Vec<str>, values: Vec<str>)
     WriterDoc { title: fill_fields(doc.title.clone(), fields, values), paragraphs: paras, ..doc.clone() }
 }
 
-/// Accept all tracked changes: drop deleted paragraphs, keep inserted ones as normal.
+/// Accept all tracked changes: drop deleted text, keep inserted text as normal.
 pub fn accept_revisions(doc: WriterDoc) -> WriterDoc {
     let out: Vec<WPara> = []
     for p in doc.paragraphs {
-        if p.rev == "del" { continue }
-        let q = p.clone()
-        q.rev = ""
-        out.push(q)
+        if rev_removes(p.rev) { continue }
+        out.push(para_settle_rev(p, true))
     }
+    if out.is_empty() { out.push(WPara {}) }
     WriterDoc { paragraphs: out, ..doc.clone() }
 }
 
-/// Reject all tracked changes: drop inserted paragraphs, keep deleted ones as normal.
+/// Reject all tracked changes: drop inserted text, keep deleted text as normal.
 pub fn reject_revisions(doc: WriterDoc) -> WriterDoc {
     let out: Vec<WPara> = []
     for p in doc.paragraphs {
-        if p.rev == "ins" { continue }
-        let q = p.clone()
-        q.rev = ""
-        out.push(q)
+        if rev_adds(p.rev) { continue }
+        out.push(para_settle_rev(p, false))
     }
+    if out.is_empty() { out.push(WPara {}) }
     WriterDoc { paragraphs: out, ..doc.clone() }
 }

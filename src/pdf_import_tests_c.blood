@@ -156,6 +156,97 @@ test "pdf underline does not cover the list marker" {
     assert !raw.contains("74 784.9 m")
 }
 
+test "docx records deleted and inserted runs per run and PDF marks them" {
+    let body = "<w:p><w:r><w:t xml:space=\"preserve\">price </w:t></w:r><w:del w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:delText>OLDPRICE</w:delText></w:r></w:del><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:ins w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>NEWPRICE</w:t></w:r></w:ins></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    let p = doc.paragraphs[0]
+    assert p.text == "price OLDPRICE NEWPRICE"
+    assert p.rev == ""
+    assert para_fmt_at(p, 1).rev == ""
+    assert para_fmt_at(p, 7).rev == "del"
+    assert para_fmt_at(p, 15).rev == ""
+    assert para_fmt_at(p, 16).rev == "ins"
+    let raw = pdf_raw(doc)
+    assert raw.contains("(price ) Tj")
+    assert raw.contains("0.024 0.275 0.635 rg (OLDPRICE) Tj")
+    assert raw.contains("0.024 0.275 0.635 rg (NEWPRICE) Tj")
+    assert raw.contains("0.024 0.275 0.635 RG 0.55 w 82.9 788.9 m 139.1 788.9 l S")
+    assert raw.contains("0.024 0.275 0.635 RG 0.55 w 142.2 784.9 m 201.5 784.9 l S")
+}
+
+test "docx text after closing w:del stays normal" {
+    let body = "<w:p><w:del w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:delText>old</w:delText></w:r></w:del><w:r><w:t xml:space=\"preserve\"> new</w:t></w:r></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    let p = doc.paragraphs[0]
+    assert p.text == "old new"
+    assert para_fmt_at(p, 2).rev == "del"
+    assert para_fmt_at(p, 6).rev == ""
+    assert p.rev == ""
+}
+
+test "docx revision paragraphs accept and reject still work" {
+    let body = "<w:p><w:r><w:t>Stay</w:t></w:r></w:p><w:p><w:ins w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>Added</w:t></w:r></w:ins></w:p><w:p><w:del w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:delText>Removed</w:delText></w:r></w:del></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    assert doc.paragraphs.len() == 3
+    assert doc.paragraphs[0].rev == ""
+    assert doc.paragraphs[1].rev == "ins"
+    assert doc.paragraphs[2].rev == "del"
+    let acc = accept_revisions(doc)
+    assert acc.paragraphs.len() == 2
+    assert acc.paragraphs[1].text == "Added"
+    let rej = reject_revisions(doc)
+    assert rej.paragraphs.len() == 2
+    assert rej.paragraphs[1].text == "Removed"
+}
+
+test "docx edited mixed revision paragraph roundtrips both runs" {
+    let body = "<w:p><w:r><w:t xml:space=\"preserve\">price </w:t></w:r><w:del w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:delText>OLDPRICE</w:delText></w:r></w:del><w:r><w:t xml:space=\"preserve\"> </w:t></w:r><w:ins w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>NEWPRICE</w:t></w:r></w:ins></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    para_splice(mut doc.paragraphs[0], 0, 0, "x ")
+    let jback = writer_from_json(writer_to_json(doc))?
+    assert para_fmt_at(jback.paragraphs[0], 9).rev == "del"
+    assert para_fmt_at(jback.paragraphs[0], 18).rev == "ins"
+    let saved = export_docx(doc)?
+    let xml = zip_read_text(zip.Archive.from_bytes(saved)?, "word/document.xml")
+    assert xml.contains("<w:del ")
+    assert xml.contains("<w:ins ")
+    assert xml.contains(">OLDPRICE</w:delText>")
+    assert xml.contains("NEWPRICE")
+    let back = import_docx(saved)?
+    let p = back.paragraphs[0]
+    assert p.text == "x price OLDPRICE NEWPRICE"
+    assert p.rev == ""
+    assert para_fmt_at(p, 9).rev == "del"
+    assert para_fmt_at(p, 18).rev == "ins"
+    assert para_fmt_at(p, 2).rev == ""
+}
+
+test "empty revision marks in rPr and trPr do not mark runs" {
+    let body = "<w:p><w:pPr><w:rPr><w:del w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/></w:rPr></w:pPr><w:r><w:t>Plain</w:t></w:r></w:p><w:tbl><w:tr><w:trPr><w:ins w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/></w:trPr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_from_body(body)?)?
+    assert doc.paragraphs.len() == 2
+    let p = doc.paragraphs[0]
+    assert p.text == "Plain"
+    assert p.rev == ""
+    assert para_fmt_at(p, 1).rev == ""
+    assert para_is_table(doc.paragraphs[1])
+    assert table_cell_text(doc.paragraphs[1].table, 0, 0) == "Cell"
+    let raw = pdf_raw(doc)
+    assert !raw.contains("0.024 0.275 0.635")
+}
+
+test "47 accept and reject settle tracked runs inside a paragraph" {
+    let p = WPara { text: "keep old new", spans: [WSpan { from: 5, to: 9, fmt: WFmt { rev: "del" } }, WSpan { from: 9, to: 12, fmt: WFmt { rev: "ins" } }] }
+    let doc = WriterDoc { paragraphs: [p] }
+    let yes = accept_revisions(doc)
+    assert yes.paragraphs[0].text == "keep new" && yes.paragraphs[0].spans.is_empty()
+    let no = reject_revisions(doc)
+    assert no.paragraphs[0].text == "keep old " && no.paragraphs[0].spans.is_empty()
+    let plain = doc.paragraphs[0].clone()
+    para_format(mut plain, 0, 12, .Clear(WFmt {}))
+    assert para_fmt_at(plain, 7).rev == "del" && para_fmt_at(plain, 11).rev == "ins"
+}
+
 test "39 text wraps by the main run when the first run is small" {
     let p = WPara { text: "No. LARGE TEXT THAT WRAPS OVER SEVERAL LINES", size_pt: 32, spans: [WSpan { from: 0, to: 4, fmt: WFmt { size_pt: 8 } }] }
     assert pdf_printable_para(p).size_pt == 32
@@ -174,6 +265,19 @@ test "39 hidden and deleted text in a text box is not plain text" {
     assert raw.contains("(HOST)") && raw.contains("(keep)")
 }
 
+test "47 joining an inserted paragraph leaves normal text normal" {
+    let p = WPara { text: "INSERTED", rev: "ins" }
+    para_join(mut p, WPara { text: " normal" })
+    assert p.rev == ""
+    assert reject_revisions(WriterDoc { paragraphs: [p] }).paragraphs[0].text == " normal"
+}
+
+test "47 text typed after a deletion is not deleted" {
+    let p = WPara { text: "keep old", spans: [WSpan { from: 5, to: 8, fmt: WFmt { rev: "del" } }] }
+    para_splice(mut p, 8, 8, "TYPED")
+    assert accept_revisions(WriterDoc { paragraphs: [p] }).paragraphs[0].text == "keep TYPED"
+}
+
 test "39 vanish off is visible" {
     let doc = import_docx(docx_from_body("<w:p><w:r><w:rPr><w:vanish w:val=\"off\"/></w:rPr><w:t>SEEN</w:t></w:r></w:p>")?)?
     assert !doc.paragraphs[0].hidden
@@ -182,4 +286,13 @@ test "39 vanish off is visible" {
 test "39 span inside a character does not stop the PDF" {
     let p = WPara { text: "a\u{00E9}b", spans: [WSpan { from: 0, to: 2, fmt: WFmt { bold: true } }] }
     assert export_pdf(WriterDoc { paragraphs: [p] }).len() > 0
+}
+
+test "47 accepting a fully deleted document leaves an empty paragraph" {
+    let doc = WriterDoc { paragraphs: [WPara { text: "gone", rev: "del" }] }
+    assert accept_revisions(doc).paragraphs.len() == 1
+}
+
+test "47 unclosed deletion fails instead of marking the rest" {
+    assert docx_import_fails("<w:p><w:del></w:p>")
 }

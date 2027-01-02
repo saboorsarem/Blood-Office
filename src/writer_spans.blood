@@ -12,6 +12,8 @@ pub struct WFmt {
     pub highlight: str = ""
     pub font: str = ""
     pub vert: str = ""
+    /// Per-run tracked-changes state: "" (normal), "ins", "del".
+    pub rev: str = ""
 }
 
 @derive(std.Json, Eq)
@@ -25,7 +27,7 @@ pub struct WSpan {
 pub enum FmtOp { Bold(bool), Italic(bool), Underline(bool), Strike(bool), Size(u64), Color(str), Highlight(str), Font(str), Vert(str), Clear(WFmt) }
 
 pub fn para_fmt(p: WPara) -> WFmt {
-    WFmt { bold: p.bold, italic: p.italic, underline: p.underline, strike: p.strike, hidden: p.hidden, size_pt: p.size_pt, color: p.color.clone(), highlight: p.highlight.clone(), font: p.font.clone(), vert: p.vert.clone() }
+    WFmt { bold: p.bold, italic: p.italic, underline: p.underline, strike: p.strike, hidden: p.hidden, size_pt: p.size_pt, color: p.color.clone(), highlight: p.highlight.clone(), font: p.font.clone(), vert: p.vert.clone(), rev: p.rev.clone() }
 }
 
 pub fn para_set_fmt(mut p: WPara, fmt: WFmt) {
@@ -39,6 +41,7 @@ pub fn para_set_fmt(mut p: WPara, fmt: WFmt) {
     p.highlight = fmt.highlight.clone()
     p.font = fmt.font.clone()
     p.vert = fmt.vert.clone()
+    p.rev = fmt.rev.clone()
 }
 
 pub fn para_segments(p: WPara, from: u64, to: u64) -> Vec<WSpan> {
@@ -69,6 +72,7 @@ pub fn para_set_segments(mut p: WPara, segs: Vec<WSpan>) {
         p.spans = []
         return
     }
+    for seg in segs { if seg.fmt.rev != segs[0].fmt.rev { p.rev = "" } }
     let base = para_fmt(p)
     let out: Vec<WSpan> = []
     for seg in segs {
@@ -90,8 +94,8 @@ pub fn para_splice(mut p: WPara, from: u64, to: u64, text: str) {
     let spans: Vec<WSpan> = []
     for span in p.spans {
         let start = if span.from < from { span.from } else if span.from >= to && (span.from > from || from != 0) { span.from - (to - from) + n } else if from == 0 { 0u64 } else { from + n }
-        // Text typed after hidden text is new text.
-        let closed = span.to == from && span.from < from && span.fmt.hidden
+        // Text typed after hidden or deleted text is new text.
+        let closed = span.to == from && span.from < from && (span.fmt.hidden || rev_removes(span.fmt.rev))
         let end = if span.to < from || closed { span.to } else if span.to > to { span.to - (to - from) + n } else if span.from < from || from == 0 { from + n } else { from }
         if start < end { spans.push(WSpan { from: start, to: end, fmt: span.fmt.clone() }) }
     }
@@ -123,7 +127,7 @@ fn fmt_with(fmt: WFmt, op: FmtOp) -> WFmt {
         .Highlight(hex) => { next.highlight = hex.clone() }
         .Font(name) => { next.font = name.clone() }
         .Vert(kind) => { next.vert = kind.clone() }
-        .Clear(plain) => { next = plain.clone() }
+        .Clear(plain) => { next = plain.clone(); next.rev = fmt.rev.clone() }
     }
     next
 }
@@ -150,6 +154,33 @@ pub fn para_cut(p: WPara, from: u64, to: u64) -> WPara {
         out.orig_xml = ""
         out.orig_key = ""
     }
+    out
+}
+
+/// Tracked text that accepting the changes removes.
+pub fn rev_removes(rev: str) -> bool { rev == "del" }
+
+/// Tracked text that accepting the changes keeps.
+pub fn rev_adds(rev: str) -> bool { rev == "ins" }
+
+/// Settles tracked runs: accepting or rejecting drops one side, the rest becomes normal text.
+pub fn para_settle_rev(p: WPara, accept: bool) -> WPara {
+    let out = p.clone()
+    out.rev = ""
+    if p.spans.is_empty() { return out }
+    let text = std.bytes.Bytes.new()
+    let segs: Vec<WSpan> = []
+    for seg in para_segments(p, 0, p.text.len()) {
+        if accept && rev_removes(seg.fmt.rev) || !accept && rev_adds(seg.fmt.rev) { continue }
+        let from = text.len()
+        text.push_str(p.text[seg.from..seg.to])
+        let fmt = seg.fmt.clone()
+        fmt.rev = ""
+        segs.push(WSpan { from, to: text.len(), fmt })
+    }
+    out.text = text.to_str() ?? ""
+    out.spans = []
+    para_set_segments(mut out, segs)
     out
 }
 
