@@ -161,6 +161,40 @@ test "36 docx cell newline export keeps a valid break" {
     assert table_cell_text(back.paragraphs[0].table, 0, 0) == "ALPHA\nBETA"
 }
 
+test "35 table rows pad short rows to the widest row" {
+    let body = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>A</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>B</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>C</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>D</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>E</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>F</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    let tp = doc.paragraphs[0]
+    assert para_is_table(tp)
+    assert tp.table.rows == 3 && tp.table.cols == 3
+    assert tp.table.cells.len() == 9
+    assert table_cell_text(tp.table, 0, 0) == "A" && table_cell_text(tp.table, 0, 1) == "" && table_cell_text(tp.table, 0, 2) == ""
+    assert table_cell_text(tp.table, 1, 0) == "B" && table_cell_text(tp.table, 1, 1) == "C" && table_cell_text(tp.table, 1, 2) == ""
+    assert table_cell_text(tp.table, 2, 0) == "D" && table_cell_text(tp.table, 2, 1) == "E" && table_cell_text(tp.table, 2, 2) == "F"
+    let atoms = pdf_all_atoms(export_pdf(doc))
+    let ax = 0.0
+    let bx = 0.0
+    let cx = 0.0
+    let dx = 0.0
+    let ex = 0.0
+    let fx = 0.0
+    let dy = 0.0
+    let ey = 0.0
+    let fy = 0.0
+    for atom in atoms {
+        if atom.text == "A" { ax = atom.x }
+        if atom.text == "B" { bx = atom.x }
+        if atom.text == "C" { cx = atom.x }
+        if atom.text == "D" { dx = atom.x; dy = atom.y }
+        if atom.text == "E" { ex = atom.x; ey = atom.y }
+        if atom.text == "F" { fx = atom.x; fy = atom.y }
+    }
+    assert near(ax, 60.0) && near(bx, 60.0) && near(dx, 60.0)
+    assert near(cx, 221.0) && near(ex, 221.0)
+    assert near(fx, 382.0)
+    assert near(dy, ey) && near(ey, fy)
+}
+
 test "37 styled line break keeps bold and one list marker" {
     let p = WPara { text: "Plain\nBold word", list_kind: "bullet" }
     para_format(mut p, 6, 10, .Bold(true))
@@ -181,4 +215,14 @@ test "37 styled line break keeps bold and one list marker" {
     assert stream.contains("(Bold) Tj")
     let dashes = stream.split("(- )").len() - 1
     assert dashes == 1
+}
+
+test "35 very uneven table fails instead of filling memory" {
+    let narrow = std.bytes.Bytes.new()
+    let wide = std.bytes.Bytes.new()
+    for _i in 0..500 {
+        narrow.push_str("<w:tr><w:tc><w:p/></w:tc></w:tr>")
+        wide.push_str("<w:tc><w:p/></w:tc>")
+    }
+    assert docx_import_fails("<w:tbl>${narrow.to_str() ?? ""}<w:tr>${wide.to_str() ?? ""}</w:tr></w:tbl>")
 }

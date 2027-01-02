@@ -651,6 +651,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
     let in_tr = false
     let in_tc = false
     let tbl_rows: Vec<Vec<WCell>> = []
+    let padded: u64 = 0
     let row_cells: Vec<WCell> = []
     let cell_text = std.bytes.Bytes.new()
     let cell_bold = false
@@ -732,6 +733,10 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                         for cell in tbl_rows[0] {
                             if !cell.bold { header = false }
                         }
+                        let widest: u64 = 0
+                        for row in tbl_rows { if row.len() > widest { widest = row.len() } }
+                        for row in tbl_rows { padded += widest - row.len() }
+                        if padded > 200000 { fail OError.Invalid { message: "Table rows are too uneven in word/document.xml" } }
                         let tp = table_para(table_from_grid(tbl_rows.clone(), header))
                         if block_start <= token.end && token.end <= doc_len {
                             tp.orig_xml = doc_text[block_start..token.end].clone()

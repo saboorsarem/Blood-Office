@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Writer: `w:sym` Wingdings and Symbol characters now import as Unicode (checks, crosses, boxes, bullets and arrows), including inside table cells; PDF export draws the supported symbols with ZapfDingbats (`/F5`) and no longer counts them as unsupported.
 - Writer keeps paragraph line breaks from `<w:cr/>` and newlines in PDF export, including empty lines, edge breaks, styled runs, and list markers.
 - Writer keeps separate paragraphs inside imported table cells as line breaks, including empty paragraphs, and renders each line in the PDF.
+- Writer pads table rows with short cell counts to the widest row so later cells stay in their columns in import, PDF and conversions.
 
 ### Changed
 

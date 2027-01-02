@@ -230,10 +230,18 @@ pub fn table_with_cols(t: WTable, cols: u64) -> WTable {
 }
 
 pub fn table_from_grid(move rows: Vec<Vec<WCell>>, header: bool) -> WTable {
-    let cols = if rows.len() == 0 { 0u64 } else { rows[0].len() }
+    let cols: u64 = 0
+    for i in 0..rows.len() {
+        let n = rows[i].len()
+        if n > cols { cols = n }
+    }
     let cells: Vec<WCell> = []
     for row in rows {
+        let n = row.len()
         for cell in row { cells.push(cell.clone()) }
+        if n < cols {
+            for _i in n..cols { cells.push(WCell { text: "" }) }
+        }
     }
     WTable { rows: rows.len(), cols: cols, header: header, cells: cells }
 }
