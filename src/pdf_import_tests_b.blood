@@ -1,0 +1,149 @@
+namespace office
+
+priv fn docx_raw_body(body: str) -> Vec<u8> fails { OError } {
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>${body}<w:sectPr/></w:body></w:document>"
+    let parts: Vec<ZipEntryText> = [
+        ZipEntryText { path: "word/document.xml", text: xml }
+    ]
+    let bytes = zip_write_text_entries(parts)?
+    bytes
+}
+
+priv struct PdfAtom {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    text: str = ""
+}
+
+priv fn pdf_page_streams(pdf_bytes: [u8]) -> Vec<str> {
+    let raw = std.text.from_utf8_lossy(pdf_bytes)
+    let chunks = raw.split("stream\n")
+    let out: Vec<str> = []
+    for i in 1..chunks.len() {
+        let chunk = chunks[i]
+        let end = chunk.find("\nendstream") ?? chunk.len()
+        out.push(chunk[0..end].clone())
+    }
+    out
+}
+
+priv fn pdf_atoms(stream: str) -> Vec<PdfAtom> {
+    let out: Vec<PdfAtom> = []
+    for line in stream.lines() {
+        if !line.contains(" Tj") { continue }
+        let first_open = line.find("(") ?? 0
+        let head = line[0..first_open]
+        let x = 0.0
+        let y = 0.0
+        let tm_ix = head.find(" Tm ") ?? head.len()
+        if tm_ix < head.len() {
+            let y_end = tm_ix
+            let y_start = y_end
+            while y_start > 0 && head.byte(y_start - 1) != ' ' { y_start -= 1 }
+            let y_str = head[y_start..y_end].clone()
+            let x_end = if y_start > 0 { y_start - 1 } else { 0 }
+            let x_start = x_end
+            while x_start > 0 && head.byte(x_start - 1) != ' ' { x_start -= 1 }
+            let x_str = head[x_start..x_end].clone()
+            x = std.num.parse_f64(x_str) ?? 0.0
+            y = std.num.parse_f64(y_str) ?? 0.0
+        }
+        let pos = first_open
+        loop {
+            let lp = line.find_from("(", pos) ?? line.len()
+            if lp >= line.len() { break }
+            let i = lp + 1
+            let closed = false
+            while i < line.len() {
+                let b = line.byte(i)
+                if b == '\\' { i += 2; continue }
+                if b == ')' { closed = true; break }
+                i += 1
+            }
+            if !closed { break }
+            out.push(PdfAtom { x, y, text: line[lp + 1..i].clone() })
+            pos = i + 1
+        }
+    }
+    out
+}
+
+priv fn pdf_pages_atoms(pdf_bytes: [u8]) -> Vec<Vec<PdfAtom>> {
+    let out: Vec<Vec<PdfAtom>> = []
+    for stream in pdf_page_streams(pdf_bytes) { out.push(pdf_atoms(stream)) }
+    out
+}
+
+priv fn pdf_all_atoms(pdf_bytes: [u8]) -> Vec<PdfAtom> {
+    let out: Vec<PdfAtom> = []
+    for page in pdf_pages_atoms(pdf_bytes) {
+        for atom in page { out.push(atom.clone()) }
+    }
+    out
+}
+
+priv fn pdf_body_atoms(pdf_bytes: [u8]) -> Vec<PdfAtom> {
+    let out: Vec<PdfAtom> = []
+    for atom in pdf_all_atoms(pdf_bytes) {
+        if atom.text.starts_with("Page ") { continue }
+        out.push(atom.clone())
+    }
+    out
+}
+
+priv fn near(a: f64, b: f64) -> bool {
+    let d = if a > b { a - b } else { b - a }
+    d < 0.05
+}
+
+test "37 import docx reads cr breaks in body and cells" {
+    let body = "<w:p><w:r><w:t>Alpha</w:t><w:cr/><w:t>Beta</w:t><w:cr></w:cr><w:t>Gamma</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>CellA</w:t><w:cr/><w:t>CellB</w:t><w:cr></w:cr><w:t>CellC</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    assert doc.paragraphs.len() == 2
+    assert doc.paragraphs[0].text == "Alpha\nBeta\nGamma"
+    let tp = doc.paragraphs[1]
+    assert para_is_table(tp)
+    assert table_cell_text(tp.table, 0, 0) == "CellA\nCellB\nCellC"
+}
+
+test "37 pdf wrap keeps newlines empty lines and edge breaks" {
+    let doc = WriterDoc { paragraphs: [WPara { text: "A\n\nB" }] }
+    let atoms = pdf_body_atoms(export_pdf(doc))
+    assert atoms.len() == 3
+    assert atoms[0].text == "A"
+    assert atoms[1].text == ""
+    assert atoms[2].text == "B"
+    assert atoms[0].y > atoms[1].y && atoms[1].y > atoms[2].y
+    assert near(atoms[0].y - atoms[1].y, 14.08)
+    assert near(atoms[1].y - atoms[2].y, 14.08)
+    let edge = WriterDoc { paragraphs: [WPara { text: "\nLead\n" }] }
+    let edge_atoms = pdf_body_atoms(export_pdf(edge))
+    assert edge_atoms.len() == 3
+    assert edge_atoms[0].text == ""
+    assert edge_atoms[1].text == "Lead"
+    assert edge_atoms[2].text == ""
+    assert edge_atoms[0].y > edge_atoms[1].y && edge_atoms[1].y > edge_atoms[2].y
+    assert near(edge_atoms[1].y - edge_atoms[2].y, 14.08)
+}
+
+test "37 styled line break keeps bold and one list marker" {
+    let p = WPara { text: "Plain\nBold word", list_kind: "bullet" }
+    para_format(mut p, 6, 10, .Bold(true))
+    let bytes = export_pdf(WriterDoc { paragraphs: [p] })
+    let atoms = pdf_all_atoms(bytes)
+    let plain_y = 0.0
+    let bold_y = 0.0
+    let dash_y = 0.0
+    for atom in atoms {
+        if atom.text == "Plain" { plain_y = atom.y }
+        if atom.text == "Bold" { bold_y = atom.y }
+        if atom.text == "- " { dash_y = atom.y }
+    }
+    assert near(plain_y, dash_y)
+    assert plain_y > bold_y && bold_y > 0.0
+    let stream = std.text.join(pdf_page_streams(bytes), " ")
+    assert stream.contains("/F2 11 Tf")
+    assert stream.contains("(Bold) Tj")
+    let dashes = stream.split("(- )").len() - 1
+    assert dashes == 1
+}

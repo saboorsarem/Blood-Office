@@ -247,26 +247,28 @@ fn estimate_char_w(size: u64, font: u64) -> f64 {
 
 fn wrap_para_words(text: str, size: u64, font: u64, max_width: f64) -> Vec<str> {
     let lines: Vec<str> = []
-    let t = text.trim()
-    if t.is_empty() { lines.push(""); return lines }
     let char_w = estimate_char_w(size, font)
     let max_chars = (max_width / char_w).to_u64()
     let budget = if max_chars < 8 { 8u64 } else { max_chars }
-    let cur = ""
-    for w in t.split(" ") {
-        let word = w.trim()
-        if word.is_empty() { continue }
-        if cur.is_empty() {
-            cur = word.clone()
-        } else if cur.len() + 1 + word.len() <= budget {
-            cur.push(" ")
-            cur.push(word)
-        } else {
-            lines.push(cur.clone())
-            cur = word.clone()
+    for seg in text.split("\n") {
+        let t = seg.trim()
+        if t.is_empty() { lines.push(""); continue }
+        let cur = ""
+        for w in t.split(" ") {
+            let word = w.trim()
+            if word.is_empty() { continue }
+            if cur.is_empty() {
+                cur = word.clone()
+            } else if cur.len() + 1 + word.len() <= budget {
+                cur.push(" ")
+                cur.push(word)
+            } else {
+                lines.push(cur.clone())
+                cur = word.clone()
+            }
         }
+        if !cur.is_empty() { lines.push(cur.clone()) }
     }
-    if !cur.is_empty() { lines.push(cur.clone()) }
     lines
 }
 

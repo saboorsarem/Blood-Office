@@ -879,7 +879,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                 } else if in_t && token.kind is .Cdata {
                     let raw_s = std.text.from_utf8_lossy(token.content(buf))
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, raw_s)
-                } else if in_p && is_empty && token.named(buf, "br") {
+                } else if in_p && (is_empty || is_start) && (token.named(buf, "br") || token.named(buf, "cr")) {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\n")
                 } else if in_p && is_empty && token.named(buf, "tab") {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\t")

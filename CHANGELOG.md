@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Writer: `.docx` import reads a single `mc:AlternateContent` branch (the first supported `mc:Choice`, otherwise `mc:Fallback`) instead of duplicating text from every branch.
 - Writer: text boxes no longer drop the text before and after them in the same paragraph; text box paragraphs join into the containing paragraph or table cell on their own lines, inner paragraph formatting does not leak out, and tables inside a text box stay inline.
 - Writer: `w:sym` Wingdings and Symbol characters now import as Unicode (checks, crosses, boxes, bullets and arrows), including inside table cells; PDF export draws the supported symbols with ZapfDingbats (`/F5`) and no longer counts them as unsupported.
+- Writer keeps paragraph line breaks from `<w:cr/>` and newlines in PDF export, including empty lines, edge breaks, styled runs, and list markers.
 
 ### Changed
 

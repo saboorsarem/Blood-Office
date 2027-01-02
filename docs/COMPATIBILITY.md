@@ -36,7 +36,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 
 | Feature | Import `.docx` | Export `.docx` | Export `.pdf` | Notes |
 |---|---|---|---|---|
-| Paragraph text, line breaks | Yes | Yes | Yes | `<w:br/>` and multiline text are preserved |
+| Paragraph text, line breaks | Yes | Yes | Yes | `<w:br/>`, `<w:cr/>` and multiline text are preserved |
 | Paragraph styles | Partial | Yes | Yes | Normal, Title, Subtitle, Heading 1–3, Quote, Code; unknown style names map to Normal |
 | Bold / italic / underline | Yes | Yes | Yes | Per word, with size, color, font, highlight, strike and super/subscript |
 | Strikethrough, subscript/superscript, highlight | Yes | Yes | No | `w:strike`, `w:vertAlign`, `w:shd` fill; PDF renderer approximates sub/sup by a smaller size |
