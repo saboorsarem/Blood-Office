@@ -154,3 +154,14 @@ test "parse range splits A1 bounds and single cells" {
     assert single.r0 == 3u64 && single.c0 == 2u64 && single.r1 == 3u64
     assert parse_range("nope") is .None
 }
+
+test "flash fill handles UTF-8 text across initials digits and delimiters" {
+    let mails: Vec<(str, str)> = [("ada@x.com", "ada"), ("alan@y.org", "alan")]
+    assert flash_fill_value("josé@z.net", mails) is .Some("josé")
+    let domains: Vec<(str, str)> = [("ada@x.com", "x.com"), ("alan@y.org", "y.org")]
+    assert flash_fill_value("josé@z.net", domains) is .Some("z.net")
+    let initials: Vec<(str, str)> = [("ada lovelace", "al"), ("alan turing", "at")]
+    assert flash_fill_value("álvaro garcía", initials) is .Some("ág")
+    let digits: Vec<(str, str)> = [("tel 12", "12"), ("ext 34", "34")]
+    assert flash_fill_value("café 56", digits) is .Some("56")
+}

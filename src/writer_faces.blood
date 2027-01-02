@@ -27,7 +27,7 @@ fn face_file(key: str) -> str needs { std.sys.Process } {
     found.stdout.trim().clone()
 }
 
-pub fn load_faces(mut r: ui.app.Runner<ui.app.Main, Msg>, mut s: State) -> bool needs { std.sys.Process, ui.WindowHost } {
+pub fn load_faces(mut r: ui.app.Runner<WinId, Msg>, mut s: State) -> bool needs { std.sys.Process, ui.WindowHost } {
     let changed = false
     while missing_face(s) is .Some(fmt) {
         let key = face_key(fmt)
@@ -35,7 +35,7 @@ pub fn load_faces(mut r: ui.app.Runner<ui.app.Main, Msg>, mut s: State) -> bool 
         let slot = ui.FACE_USER + s.w_faces.len().to_u8()
         let ready = false
         if !spec.is_empty() {
-            let _ = r.with_window(ui.app.MAIN, |mut w| { ready = w.font(slot, spec, if fmt.bold { ui.FACE_BOLD } else { ui.FACE_REGULAR }) })
+            let _ = r.with_window(.Main, |mut w| { ready = w.font(slot, spec, if fmt.bold { ui.FACE_BOLD } else { ui.FACE_REGULAR }) })
         }
         s.w_faces.push(if ready { key } else { "-${key}" })
         changed = true

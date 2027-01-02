@@ -42,6 +42,22 @@ test "apply_ui_msg slides insert theme layout and present nav" {
     assert s.slides.active == 2
 }
 
+test "present keys move through the deck and leave it" {
+    for key in [ui.KeyIn.Space, ui.KeyIn.Right, ui.KeyIn.Enter, ui.KeyIn.PageDown] {
+        assert present_key(key, false) == .Some(Msg.PresentNext)
+    }
+    for key in [ui.KeyIn.Left, ui.KeyIn.PageUp] {
+        assert present_key(key, false) == .Some(Msg.PresentPrev)
+    }
+    assert present_key(ui.KeyIn.Escape, false) == .Some(Msg.PresentToggle)
+    assert present_key(ui.KeyIn.Home, false) is .None
+}
+
+test "space leaves the slide alone during a headless capture" {
+    assert present_key(ui.KeyIn.Space, true) is .None
+    assert present_key(ui.KeyIn.Right, true) == .Some(Msg.PresentNext)
+}
+
 test "headless capture suppresses the About modal from the brand badge" {
     let s = initial_state(1)
     s.headless = true

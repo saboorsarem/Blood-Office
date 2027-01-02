@@ -6,12 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- Writer: importing a `.docx` ignores old formatting stored in tracked-change history (`w:rPrChange`, `w:pPrChange`, and related property-change records), so the current formatting wins.
-- Writer: `.docx` import reads a single `mc:AlternateContent` branch (the first supported `mc:Choice`, otherwise `mc:Fallback`) instead of duplicating text from every branch.
-- Writer: text boxes no longer drop the text before and after them in the same paragraph; text box paragraphs join into the containing paragraph or table cell on their own lines, inner paragraph formatting does not leak out, and tables inside a text box stay inline.
-- Writer: `w:sym` Wingdings and Symbol characters now import as Unicode (checks, crosses, boxes, bullets and arrows), including inside table cells; PDF export draws the supported symbols with ZapfDingbats (`/F5`) and no longer counts them as unsupported.
+- `Space` moves to the next slide in Present mode, like `→`, `Enter` and `PageDown`.
+- **Presenter View** for Slides: the editor window shows the current slide, the next slide, the speaker notes and a clock that can be paused, while a second window shows only the slides. On Windows with two screens, the slides open full screen on the screen the editor is not on.
 
 ### Changed
 
@@ -23,6 +21,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Replaced the README banner (`docs/screenshots/banner.png`) with the new Blood Office Futuristic Suite artwork and refreshed the star history chart, stars/downloads badges, and README star count (183 stars).
 - **Featured on [blood.so](https://blood.so/):** Blood Office is listed in the Featured section of the Blood ecosystem directory with the line *“Write a report, crunch numbers and build a slide deck in one desktop app.”* Added the `featured on blood.so` badge to `README.md` and the 23 localized READMEs, a featured callout and Credits entry in `README.md`, and a mention on the project site.
 - Brought `README.md` up to date with v0.17.0: one toolbar row with the tabbed menus behind **More**, 196 VM tests, and current Calc and Slides scope (charts, column widths, pictures, speaker notes, transitions, animations).
+
+### Fixed
+
+- Writer: importing a `.docx` ignores old formatting stored in tracked-change history (`w:rPrChange`, `w:pPrChange`, and related property-change records), so the current formatting wins.
+- Writer: `.docx` import reads a single `mc:AlternateContent` branch (the first supported `mc:Choice`, otherwise `mc:Fallback`) instead of duplicating text from every branch.
+- Writer: text boxes no longer drop the text before and after them in the same paragraph; text box paragraphs join into the containing paragraph or table cell on their own lines, inner paragraph formatting does not leak out, and tables inside a text box stay inline.
+- Writer: `w:sym` Wingdings and Symbol characters now import as Unicode (checks, crosses, boxes, bullets and arrows), including inside table cells; PDF export draws the supported symbols with ZapfDingbats (`/F5`) and no longer counts them as unsupported.
 
 ## [0.17.0] - 2027-01-02
 
