@@ -126,6 +126,41 @@ test "37 pdf wrap keeps newlines empty lines and edge breaks" {
     assert near(edge_atoms[1].y - edge_atoms[2].y, 14.08)
 }
 
+test "36 import docx keeps separate paragraphs in a table cell" {
+    let body = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>ALPHA</w:t></w:r></w:p><w:p><w:r><w:t>BETA</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>ONE</w:t></w:r></w:p><w:p/><w:p><w:r><w:t>TWO</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    let tp = doc.paragraphs[0]
+    assert para_is_table(tp)
+    assert tp.table.rows == 1 && tp.table.cols == 2
+    assert table_cell_text(tp.table, 0, 0) == "ALPHA\nBETA"
+    assert table_cell_text(tp.table, 0, 1) == "ONE\n\nTWO"
+    let bytes = export_pdf(doc)
+    let atoms = pdf_body_atoms(bytes)
+    let alpha_x = 0.0
+    let alpha_y = 0.0
+    let beta_x = 0.0
+    let beta_y = 0.0
+    for atom in atoms {
+        if atom.text == "ALPHA" { alpha_x = atom.x; alpha_y = atom.y }
+        if atom.text == "BETA" { beta_x = atom.x; beta_y = atom.y }
+    }
+    assert near(alpha_x, beta_x) && alpha_y > beta_y && beta_y > 0.0
+    assert near(alpha_y - beta_y, 11.0)
+    let stream = std.text.join(pdf_page_streams(bytes), " ")
+    assert stream.contains(" 42 re S")
+}
+
+test "36 docx cell newline export keeps a valid break" {
+    let t = table_from_grid([
+        [WCell { text: "ALPHA\nBETA" }],
+    ], false)
+    let bytes = export_docx(WriterDoc { paragraphs: [table_para(t)] })?
+    let xml = zip_read_text(zip.Archive.from_bytes(bytes.clone())?, "word/document.xml")
+    assert xml.contains("<w:t xml:space=\"preserve\">ALPHA</w:t><w:br/><w:t xml:space=\"preserve\">BETA</w:t>")
+    let back = import_docx(bytes)?
+    assert table_cell_text(back.paragraphs[0].table, 0, 0) == "ALPHA\nBETA"
+}
+
 test "37 styled line break keeps bold and one list marker" {
     let p = WPara { text: "Plain\nBold word", list_kind: "bullet" }
     para_format(mut p, 6, 10, .Bold(true))

@@ -654,6 +654,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
     let row_cells: Vec<WCell> = []
     let cell_text = std.bytes.Bytes.new()
     let cell_bold = false
+    let cell_p_seen = false
     let page_landscape = false
     let page_cols: u64 = 1
     let page_border = ""
@@ -753,6 +754,7 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                         cell_text.clear()
                         sep.cell = false
                         cell_bold = false
+                        cell_p_seen = false
                     }
                 } else if para_depth == 0 && in_tbl && in_tr && is_end && token.named(buf, "tc") {
                     if in_tc {
@@ -762,6 +764,10 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     }
                     in_tc = false
                 } else if (is_start || is_empty) && token.named(buf, "p") {
+                    if in_tc && para_depth == 0 {
+                        if cell_p_seen { cell_text.push_str("\n") }
+                        cell_p_seen = true
+                    }
                     if is_start {
                         if para_depth > 0 {
                             para_saved.push(DocxParaSaved { cur, text: cur_text, runs, run_from, had_fn: cur_had_fn, cite: cite_display.clone(), in_t, cell_bold, after_inner: sep.body })
