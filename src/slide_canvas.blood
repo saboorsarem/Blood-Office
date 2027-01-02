@@ -1,6 +1,6 @@
 namespace office
 
-pub fn paint_slide_shapes(mut v: ui.View<Msg>, s: State, sl: Slide, scale: f32, dark: bool, editing: bool) {
+pub fn paint_slide_shapes(mut v: ui.View<Msg>, s: State, sl: Slide, pics: Vec<SlidePic>, scale: f32, dark: bool, editing: bool) {
     let shapes = slide_shapes(sl, s.slides.size)
     for i in 0..shapes.len() {
         let sh = shapes[i]
@@ -10,7 +10,7 @@ pub fn paint_slide_shapes(mut v: ui.View<Msg>, s: State, sl: Slide, scale: f32, 
         let x = sh.x.to_f32() * scale
         let y = sh.y.to_f32() * scale
         put_at(mut v, "shape", i, x, y, w, h) { mut v =>
-            if sh.kind == "picture" { paint_picture_shape(mut v, s, sh, w, h, slide_fg_u32(sl, dark)) }
+            if sh.kind == "picture" { paint_picture_shape(mut v, pics, sh, w, h, slide_fg_u32(sl, dark)) }
             else { paint_table_shape(mut v, sh, scale, slide_fg_u32(sl, dark), parse_hex_color(sl.accent), slide_bg_u32(sl, dark)) }
         }
         if editing && shape_id_selected(s.shape_sel, sh.id) {
@@ -21,11 +21,11 @@ pub fn paint_slide_shapes(mut v: ui.View<Msg>, s: State, sl: Slide, scale: f32, 
     }
 }
 
-fn paint_picture_shape(mut v: ui.View<Msg>, s: State, sh: Shape, w: f32, h: f32, fg: u32) {
+fn paint_picture_shape(mut v: ui.View<Msg>, pics: Vec<SlidePic>, sh: Shape, w: f32, h: f32, fg: u32) {
     let key = picture_key(sh)
     let clip = v.style(ui.Style { clip_children: true })
     v.row("pic", ui.Box { w: .Fixed(w), h: .Fixed(h), align: .Center, style: clip }) { mut v =>
-        for pic in s.pics {
+        for pic in pics {
             if pic.key != key { continue }
             if pic.id.is_none() {
                 lbl(mut v, "Cannot show ${sh.src}", fg, 12.0)
