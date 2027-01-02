@@ -102,6 +102,16 @@ priv fn repeat_text(s: str, n: u64) -> str {
     out
 }
 
+priv fn page_body_text(atoms: Vec<PdfAtom>) -> str {
+    let out = ""
+    for atom in atoms {
+        if atom.text.starts_with("Page ") { continue }
+        if !out.is_empty() { out.push("|") }
+        out.push(atom.text)
+    }
+    out
+}
+
 test "37 import docx reads cr breaks in body and cells" {
     let body = "<w:p><w:r><w:t>Alpha</w:t><w:cr/><w:t>Beta</w:t><w:cr></w:cr><w:t>Gamma</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>CellA</w:t><w:cr/><w:t>CellB</w:t><w:cr></w:cr><w:t>CellC</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
     let doc = import_docx(docx_raw_body(body)?)?
@@ -319,6 +329,128 @@ test "41 pdf soft hyphen is invisible and marks a break opportunity" {
     assert packed_atoms[0].text == "${repeat_text("a", 40u64)}${repeat_text("b", 40u64)} ccc"
 }
 
+test "38 docx imports page breaks and pageBreakBefore" {
+    let body = "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Start</w:t></w:r></w:p><w:p><w:r><w:t>Before</w:t><w:br w:type=\"page\"/><w:t>After</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore w:val=\"0\"/></w:pPr><w:r><w:t>Off</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>Col</w:t><w:br w:type=\"column\"/><w:t>Next</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>CellA</w:t><w:br w:type=\"page\"/><w:t>CellB</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+    let doc = import_docx(docx_raw_body(body)?)?
+    assert doc.paragraphs.len() == 6
+    let p0 = doc.paragraphs[0]
+    assert p0.page_break_before && p0.text == "Start"
+    let p1 = doc.paragraphs[1]
+    assert !p1.page_break_before && p1.text == "Before\u{000C}After"
+    let p2 = doc.paragraphs[2]
+    assert !p2.page_break_before && p2.text == "Off"
+    assert doc.paragraphs[3].text == "\u{000C}"
+    assert doc.paragraphs[4].text == "Col\nNext"
+    assert table_cell_text(doc.paragraphs[5].table, 0, 0) == "CellA\nCellB"
+    let out = WriterDoc { paragraphs: [
+        WPara { text: "Break", style: "Heading 1", list_kind: "bullet", page_break_before: true },
+        WPara { text: "A\u{000C}B" },
+    ] }
+    let bytes = export_docx(out)?
+    let xml = zip_read_text(zip.Archive.from_bytes(bytes.clone())?, "word/document.xml")
+    assert xml.contains("<w:pPr><w:pStyle w:val=\"Heading1\"/><w:pageBreakBefore/><w:numPr>")
+    assert xml.contains("<w:t xml:space=\"preserve\">A</w:t><w:br w:type=\"page\"/><w:t xml:space=\"preserve\">B</w:t>")
+    assert !xml.contains("\u{000C}")
+    let back = import_docx(bytes)?
+    assert back.paragraphs[0].page_break_before && back.paragraphs[0].style == "Heading 1"
+    assert back.paragraphs[1].text == "A\u{000C}B"
+    let jback = writer_from_json(writer_to_json(out))?
+    assert jback.paragraphs[0].page_break_before
+    assert jback.paragraphs[1].text == "A\u{000C}B"
+    let ct = table_from_grid([
+        [WCell { text: "C1\u{000C}C2" }],
+    ], false)
+    let cbytes = export_docx(WriterDoc { paragraphs: [table_para(ct)] })?
+    let cxml = zip_read_text(zip.Archive.from_bytes(cbytes.clone())?, "word/document.xml")
+    assert !cxml.contains("\u{000C}")
+    assert cxml.contains("<w:t xml:space=\"preserve\">C1</w:t><w:br/><w:t xml:space=\"preserve\">C2</w:t>")
+    let cback = import_docx(cbytes)?
+    assert table_cell_text(cback.paragraphs[0].table, 0, 0) == "C1\nC2"
+}
+
+test "38 pdf page break and pageBreakBefore start new pages" {
+    let doc = WriterDoc { paragraphs: [
+        WPara { text: "PageOne\u{000C}PageTwo" },
+        WPara { text: "Before", page_break_before: true },
+        WPara { text: "Same" },
+    ] }
+    let pages = pdf_pages_atoms(export_pdf(doc))
+    assert pages.len() == 3
+    assert page_body_text(pages[0].clone()) == "PageOne"
+    assert page_body_text(pages[1].clone()) == "PageTwo"
+    assert page_body_text(pages[2].clone()) == "Before|Same"
+    let page_two_y = 0.0
+    for atom in pages[1] {
+        if atom.text == "PageTwo" { page_two_y = atom.y }
+    }
+    let before_y = 0.0
+    let same_y = 0.0
+    for atom in pages[2] {
+        if atom.text == "Before" { before_y = atom.y }
+        if atom.text == "Same" { same_y = atom.y }
+    }
+    assert near(page_two_y, 786.0)
+    assert near(before_y, 786.0)
+    assert same_y < before_y && same_y > 700.0
+    let top_doc = WriterDoc { paragraphs: [
+        WPara { text: "Top", page_break_before: true },
+        WPara { text: "After", page_break_before: true },
+    ] }
+    let top_pages = pdf_pages_atoms(export_pdf(top_doc))
+    assert top_pages.len() == 2
+    assert page_body_text(top_pages[0].clone()) == "Top"
+    assert page_body_text(top_pages[1].clone()) == "After"
+}
+
+test "38 pdf lone page break and trailing break keep layout" {
+    let doc = WriterDoc { paragraphs: [
+        WPara { text: "Top" },
+        WPara { text: "\u{000C}" },
+        WPara { text: "Second" },
+    ] }
+    let pages = pdf_pages_atoms(export_pdf(doc))
+    assert pages.len() == 2
+    assert page_body_text(pages[0].clone()) == "Top"
+    assert page_body_text(pages[1].clone()) == "Second"
+    let second_y = 0.0
+    for atom in pages[1] {
+        if atom.text == "Second" { second_y = atom.y }
+    }
+    assert near(second_y, 786.0)
+    let end_doc = WriterDoc { paragraphs: [WPara { text: "Top\u{000C}" }] }
+    let end_pages = pdf_pages_atoms(export_pdf(end_doc))
+    assert end_pages.len() == 2
+    assert page_body_text(end_pages[0].clone()) == "Top"
+    assert page_body_text(end_pages[1].clone()) == ""
+    let cell = table_from_grid([
+        [WCell { text: "CellA\u{000C}CellB" }],
+    ], false)
+    let cell_pages = pdf_pages_atoms(export_pdf(WriterDoc { paragraphs: [table_para(cell)] }))
+    assert cell_pages.len() == 1
+    let cell_text = page_body_text(cell_pages[0].clone())
+    assert cell_text == "CellA|CellB"
+}
+
+test "38 form feed is a line break in text outputs and survives json" {
+    let t = table_from_grid([
+        [WCell { text: "CellA\u{000C}CellB" }],
+    ], false)
+    let doc = WriterDoc { paragraphs: [WPara { text: "Left\u{000C}Right" }, table_para(t)] }
+    let plain = writer_plain_text(doc)
+    assert !plain.contains("\u{000C}")
+    assert plain.contains("Left\nRight")
+    assert plain.contains("CellA\nCellB")
+    let md = writer_to_markdown(doc)
+    assert !md.contains("\u{000C}")
+    assert md.contains("Left\nRight")
+    assert md.contains("CellA CellB")
+    let js = writer_to_json(doc)
+    assert !js.contains("\u{000C}")
+    let back = writer_from_json(js)?
+    assert back.paragraphs[0].text == "Left\u{000C}Right"
+    assert table_cell_text(back.paragraphs[1].table, 0, 0) == "CellA\u{000C}CellB"
+}
+
 test "37 styled line break keeps bold and one list marker" {
     let p = WPara { text: "Plain\nBold word", list_kind: "bullet" }
     para_format(mut p, 6, 10, .Bold(true))
@@ -372,4 +504,9 @@ test "35 very uneven table fails instead of filling memory" {
         wide.push_str("<w:tc><w:p/></w:tc>")
     }
     assert docx_import_fails("<w:tbl>${narrow.to_str() ?? ""}<w:tr>${wide.to_str() ?? ""}</w:tr></w:tbl>")
+}
+
+test "38 pageBreakBefore off is off" {
+    let doc = import_docx(docx_raw_body("<w:p><w:pPr><w:pageBreakBefore w:val=\"off\"/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>")?)?
+    assert !doc.paragraphs[0].page_break_before
 }

@@ -81,7 +81,7 @@ fn pdf_char_utf8(cp: u32) -> str {
 pub fn pdf_unsupported_chars(s: str) -> u64 {
     let cnt = 0u64
     for c in s.chars() {
-        if c == 0x00ADu32 { continue }
+        if c == 0x00ADu32 || c == 0x000Cu32 { continue }
         if pdf_winansi_code(c) == 0 && pdf_zapf_code(c) == 0 && c != 0x2192u32 { cnt += 1 }
     }
     cnt
@@ -271,7 +271,7 @@ fn wrap_para_words(text: str, size: u64, font: u64, max_width: f64) -> Vec<str> 
     let char_w = estimate_char_w(size, font)
     let max_chars = (max_width / char_w).to_u64()
     let budget = if max_chars < 8 { 8u64 } else { max_chars }
-    for seg in text.split("\n") {
+    for seg in text.replace("\u{000C}", "\n").split("\n") {
         let cur = ""
         for w in seg.trim().split(" ") {
             let word = w.trim().replace("\u{00AD}", "")
@@ -424,44 +424,79 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
             y -= 8.0
             continue
         }
+        if p.page_break_before {
+            let at_top_empty = page_buf.len() == 0 && y >= page_h - margin_x - 0.01
+            if !at_top_empty {
+                pages.push(page_buf.to_str() ?? "")
+                page_buf = std.bytes.Bytes.new()
+                y = page_h - margin_x
+            }
+        }
         let font = pdf_font(p, para_fmt(p))
         let sz = pdf_size(p.size_pt)
-        let read: u64 = 0
         let is_bullet = p.list_kind == "bullet"
         let is_num = p.list_kind == "number"
         if is_num { num_counter += 1 } else { num_counter = 0 }
         let prefix = if is_bullet { "- " } else if is_num { "${num_counter}. " } else { "" }
         let indent: u64 = if is_bullet || is_num { 18u64 } else { 0u64 }
         let max_w = content_w - indent.to_f64()
-        let wrapped = wrap_para_words(p.text, sz, font, max_w)
         let line_h = sz.to_f64() * 1.28
-        for wi in 0..wrapped.len() {
-            if y - line_h < 62.0 {
+        let outline_title = writer_line_text(p.text).trim().clone()
+        let segs = p.text.split("\u{000C}")
+        let has_breaks = segs.len() > 1
+        let drop_spacing = has_breaks && segs[segs.len() - 1].is_empty()
+        let marker_done = false
+        let shell = WPara { style: p.style.clone() }
+        para_set_fmt(mut shell, para_fmt(p))
+        let seg_offset: u64 = 0
+        for si in 0..segs.len() {
+            let seg_text = segs[si]
+            let seg_from = seg_offset
+            let seg_to = seg_from + seg_text.len()
+            seg_offset = seg_to + 1u64
+            if !(has_breaks && seg_text.is_empty()) {
+                let sp = shell.clone()
+                sp.text = seg_text.clone()
+                for run in para_segments(p, seg_from, seg_to) { sp.spans.push(WSpan { from: run.from - seg_from, to: run.to - seg_from, fmt: run.fmt.clone() }) }
+                let wrapped = wrap_para_words(sp.text, sz, font, max_w)
+                let read: u64 = 0
+                for wi in 0..wrapped.len() {
+                    if y - line_h < 62.0 {
+                        pages.push(page_buf.to_str() ?? "")
+                        page_buf = std.bytes.Bytes.new()
+                        y = page_h - margin_x
+                    }
+                    let raw_line = wrapped[wi]
+                    let line_text = if !marker_done { "${prefix}${raw_line}" } else { raw_line.clone() }
+                    let xs = format_decimal(margin_x + indent.to_f64(), 1, true)
+                    let ys = format_decimal(y, 1, true)
+                    let col = rgb_pdf_tuple(parse_hex_color(p.color))
+                    if p.spans.is_empty() {
+                        let ops = pdf_text_ops(line_text, font, sz)
+                        page_buf.push_str("BT /F${font} ${sz} Tf ${col} rg 1 0 0 1 ${xs} ${ys} Tm ${ops}ET\n")
+                    } else {
+                        let start = pdf_line_start(sp, read)
+                        read = pdf_line_end(sp, raw_line, start)
+                        let mark = if !marker_done && !prefix.is_empty() { "/F1 ${sz} Tf ${col} rg (${prefix}) Tj " } else { "" }
+                        let runs = std.text.from_utf8_lossy(pdf_run_line(sp, raw_line, start).view_of())
+                        page_buf.push_str("BT 1 0 0 1 ${xs} ${ys} Tm ${mark}${runs}ET\n")
+                    }
+                    if !marker_done && (p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2") && !p.text.trim().is_empty() {
+                        marks.push((outline_title.clone(), pages.len(), y))
+                    }
+                    marker_done = true
+                    y -= line_h
+                }
+            }
+            if si + 1 < segs.len() {
                 pages.push(page_buf.to_str() ?? "")
                 page_buf = std.bytes.Bytes.new()
                 y = page_h - margin_x
             }
-            let raw_line = wrapped[wi]
-            let line_text = if wi == 0 { "${prefix}${raw_line}" } else { raw_line }
-            let xs = format_decimal(margin_x + indent.to_f64(), 1, true)
-            let ys = format_decimal(y, 1, true)
-            let col = rgb_pdf_tuple(parse_hex_color(p.color))
-            if p.spans.is_empty() {
-                let ops = pdf_text_ops(line_text, font, sz)
-                page_buf.push_str("BT /F${font} ${sz} Tf ${col} rg 1 0 0 1 ${xs} ${ys} Tm ${ops}ET\n")
-            } else {
-                let start = pdf_line_start(p, read)
-                read = pdf_line_end(p, raw_line, start)
-                let mark = if wi == 0 && !prefix.is_empty() { "/F1 ${sz} Tf ${col} rg (${prefix}) Tj " } else { "" }
-                let runs = std.text.from_utf8_lossy(pdf_run_line(p, raw_line, start).view_of())
-                page_buf.push_str("BT 1 0 0 1 ${xs} ${ys} Tm ${mark}${runs}ET\n")
-            }
-            if wi == 0 && (p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2") && !p.text.trim().is_empty() {
-                marks.push((p.text.trim().clone(), pages.len(), y))
-            }
-            y -= line_h
         }
-        y -= if p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2" { 10.0 } else { 5.0 }
+        if !drop_spacing {
+            y -= if p.style == "Title" || p.style == "Heading 1" || p.style == "Heading 2" { 10.0 } else { 5.0 }
+        }
     }
     if doc.footnotes.len() > 0 || doc.citations.len() > 0 {
         if y - 30.0 < 62.0 {

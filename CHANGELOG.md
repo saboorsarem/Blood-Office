@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Writer pads table rows with short cell counts to the widest row so later cells stay in their columns in import, PDF and conversions.
 - Writer PDF export paginates table rows instead of dropping them, and splits rows taller than a page by lines without losing text.
 - Writer imports and exports non-breaking and soft hyphens, drawing U+2011 as a hyphen and breaking lines at U+00AD without counting it as visible text.
+- Writer preserves manual and paragraph page breaks (`w:br w:type="page"`, `w:pageBreakBefore`) in DOCX and PDF, keeping column breaks as line breaks and treating form feeds as line breaks in text exports.
 
 ### Changed
 

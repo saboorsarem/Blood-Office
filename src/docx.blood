@@ -64,7 +64,11 @@ fn docx_plain_run_xml(p: WPara, deleted: bool) -> str {
     let segs = p.text.split("\n")
     for i in 0..segs.len() {
         if i > 0 { out.push_str("<w:br/>") }
-        out.push_str("<${tag} xml:space=\"preserve\">${xml_escape(segs[i])}</${tag}>")
+        let pieces = segs[i].split("\u{000C}")
+        for j in 0..pieces.len() {
+            if j > 0 { out.push_str("<w:br w:type=\"page\"/>") }
+            out.push_str("<${tag} xml:space=\"preserve\">${xml_escape(pieces[j])}</${tag}>")
+        }
     }
     out.push_str("</w:r>")
     out.to_str() ?? ""
@@ -75,6 +79,7 @@ fn docx_para_props(p: WPara) -> str {
     out.push_str("<w:pPr>")
     let sid = docx_style_id(p.style)
     if !sid.is_empty() { out.push_str("<w:pStyle w:val=\"${sid}\"/>") }
+    if p.page_break_before { out.push_str("<w:pageBreakBefore/>") }
     if p.list_kind == "bullet" {
         out.push_str("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>")
     } else if p.list_kind == "number" {
@@ -124,7 +129,8 @@ fn docx_cell_xml(cell: WCell, header: bool) -> str {
     if header { out.push_str("<w:color w:val=\"FFFFFF\"/>") }
     out.push_str("<w:sz w:val=\"22\"/><w:szCs w:val=\"22\"/>")
     out.push_str("</w:rPr>")
-    let segs = cell.text.split("\n")
+    let cell_body = cell.text.replace("\u{000C}", "\n")
+    let segs = cell_body.split("\n")
     for i in 0..segs.len() {
         if i > 0 { out.push_str("<w:br/>") }
         out.push_str("<w:t xml:space=\"preserve\">${xml_escape(segs[i])}</w:t>")
@@ -484,6 +490,12 @@ priv struct DocxAltFrame {
 
 fn docx_mc_prefix_supported(p: str) -> bool {
     p == "wps" || p == "wpg" || p == "wpc" || p == "wpi" || p == "wp14" || p == "w14" || p == "w15" || p.starts_with("w16") || p == "a14"
+}
+
+/// Value of an on/off element such as `w:vanish`: on unless it says otherwise.
+fn docx_is_on(val: str) -> bool {
+    let v = std.text.ascii_lower_str(val)
+    v != "0" && v != "false" && v != "off"
 }
 
 fn docx_mc_requires_supported(req: str) -> bool {
@@ -891,7 +903,8 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     let raw_s = std.text.from_utf8_lossy(token.content(buf))
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, raw_s)
                 } else if in_p && (is_empty || is_start) && (token.named(buf, "br") || token.named(buf, "cr")) {
-                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\n")
+                    let is_page = token.named(buf, "br") && std.text.ascii_lower_str(xml_attr(buf, token, "type")) == "page"
+                    docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, if is_page && !in_tc { "\u{000C}" } else { "\n" })
                 } else if in_p && (is_empty || is_start) && token.named(buf, "noBreakHyphen") {
                     docx_put_text(mut cur_text, mut cell_text, mut sep, in_tc && para_depth == 1, "\u{2011}")
                 } else if in_p && (is_empty || is_start) && token.named(buf, "softHyphen") {
@@ -906,6 +919,8 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                     cur.style = st.clone()
                     cur.size_pt = style_default_size(st)
                     cur.bold = style_default_bold(st)
+                } else if in_p && (is_empty || is_start) && token.named(buf, "pageBreakBefore") {
+                    cur.page_break_before = docx_is_on(xml_attr(buf, token, "val"))
                 } else if in_p && (is_empty || is_start) && token.named(buf, "jc") {
                     let jv = std.text.ascii_lower_str(xml_attr(buf, token, "val"))
                     cur.align = match jv {
