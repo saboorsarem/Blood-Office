@@ -98,6 +98,8 @@ fn docx_para_props(p: WPara) -> str {
 fn docx_rev_wrap(rev: str, rev_id: u64, run: str) -> str {
     if rev == "ins" { return "<w:ins w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:ins>" }
     if rev == "del" { return "<w:del w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:del>" }
+    if rev == "movefrom" { return "<w:moveFrom w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:moveFrom>" }
+    if rev == "moveto" { return "<w:moveTo w:id=\"${rev_id}\" w:author=\"Blood Office\" w:date=\"2026-12-27T00:00:00Z\">${run}</w:moveTo>" }
     run.clone()
 }
 
@@ -112,7 +114,7 @@ fn docx_tracked_runs_xml(p: WPara, mut rev_id: u64) -> str {
 }
 
 fn docx_para_xml(p: WPara, mut rev_id: u64) -> str {
-    let runs = if p.spans.is_empty() { docx_plain_run_xml(p, false) } else { docx_tracked_runs_xml(p, mut rev_id) }
+    let runs = if p.text.is_empty() { docx_plain_run_xml(p, false) } else { docx_tracked_runs_xml(p, mut rev_id) }
     "<w:p>${docx_para_props(p)}${runs}</w:p>"
 }
 
@@ -657,7 +659,8 @@ fn docx_take_runs(mut p: WPara, runs: Vec<WSpan>) {
 
 /// Kind of tracked change a revision element stands for, or "".
 fn docx_rev_tag(buf: [u8], token: xml.Token) -> str {
-    if token.named(buf, "ins") { "ins" } else if token.named(buf, "del") { "del" } else { "" }
+    if token.named(buf, "ins") { "ins" } else if token.named(buf, "del") { "del" }
+    else if token.named(buf, "moveFrom") { "movefrom" } else if token.named(buf, "moveTo") { "moveto" } else { "" }
 }
 
 pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {

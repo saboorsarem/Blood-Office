@@ -247,6 +247,70 @@ test "47 accept and reject settle tracked runs inside a paragraph" {
     assert para_fmt_at(plain, 7).rev == "del" && para_fmt_at(plain, 11).rev == "ins"
 }
 
+test "docx moved runs print green with double marks in PDF" {
+    let body = "<w:p><w:moveFromRangeStart w:id=\"3\" w:name=\"move1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/><w:r><w:t xml:space=\"preserve\">from </w:t></w:r><w:moveFrom w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>OLDSPOT</w:t></w:r></w:moveFrom><w:moveFromRangeEnd w:id=\"3\"/><w:r><w:t xml:space=\"preserve\"> to </w:t></w:r><w:moveToRangeStart w:id=\"4\" w:name=\"move2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/><w:moveTo w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>NEWSPOT</w:t></w:r></w:moveTo><w:moveToRangeEnd w:id=\"4\"/></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    let p = doc.paragraphs[0]
+    assert p.text == "from OLDSPOT to NEWSPOT"
+    assert p.rev == ""
+    assert para_fmt_at(p, 1).rev == ""
+    assert para_fmt_at(p, 6).rev == "movefrom"
+    assert para_fmt_at(p, 17).rev == "moveto"
+    let raw = pdf_raw(doc)
+    assert raw.contains("0.118 0.118 0.157 rg (from ) Tj")
+    assert raw.contains("0 0.502 0 rg (OLDSPOT) Tj")
+    assert !raw.contains("0 0.502 0 rg ( to ) Tj")
+    assert raw.contains("( to ) Tj")
+    assert raw.contains("0 0.502 0 rg (NEWSPOT) Tj")
+    assert raw.contains("0 0.502 0 RG 0.55 w 81.1 788.2 m 133.6 788.2 l S")
+    assert raw.contains("0 0.502 0 RG 0.55 w 81.1 789.3 m 133.6 789.3 l S")
+    assert raw.contains("0 0.502 0 RG 0.55 w 148.9 784.9 m 204.5 784.9 l S")
+    assert raw.contains("0 0.502 0 RG 0.55 w 148.9 783.8 m 204.5 783.8 l S")
+}
+
+test "docx moved paragraphs map to del and ins revisions" {
+    let body = "<w:p><w:moveFrom w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>Moved old</w:t></w:r></w:moveFrom></w:p><w:p><w:moveTo w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>Moved new</w:t></w:r></w:moveTo></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    assert doc.paragraphs.len() == 2
+    assert doc.paragraphs[0].rev == "movefrom"
+    assert doc.paragraphs[1].rev == "moveto"
+    let edited = doc.clone()
+    para_splice(mut edited.paragraphs[0], 0, 5, "Shifted")
+    let xml = zip_read_text(zip.Archive.from_bytes(export_docx(edited)?)?, "word/document.xml")
+    assert xml.contains("<w:moveFrom ") && xml.contains(">Shifted old</w:t>")
+    let acc = accept_revisions(doc)
+    assert acc.paragraphs.len() == 1
+    assert acc.paragraphs[0].text == "Moved new"
+    assert acc.paragraphs[0].rev == ""
+    assert para_fmt_at(acc.paragraphs[0], 1).rev == ""
+    let rej = reject_revisions(doc)
+    assert rej.paragraphs.len() == 1
+    assert rej.paragraphs[0].text == "Moved old"
+    assert rej.paragraphs[0].rev == ""
+    assert para_fmt_at(rej.paragraphs[0], 1).rev == ""
+}
+
+test "docx edited moved paragraph roundtrips moveFrom and moveTo" {
+    let body = "<w:p><w:r><w:t xml:space=\"preserve\">from </w:t></w:r><w:moveFrom w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>OLDSPOT</w:t></w:r></w:moveFrom><w:r><w:t xml:space=\"preserve\"> to </w:t></w:r><w:moveTo w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:t>NEWSPOT</w:t></w:r></w:moveTo></w:p>"
+    let doc = import_docx(docx_from_body(body)?)?
+    para_splice(mut doc.paragraphs[0], 0, 0, "x ")
+    let saved = export_docx(doc)?
+    let xml = zip_read_text(zip.Archive.from_bytes(saved)?, "word/document.xml")
+    assert xml.contains("<w:moveFrom ")
+    assert xml.contains("<w:moveTo ")
+    assert !xml.contains("<w:del ")
+    assert !xml.contains("<w:ins ")
+    assert !xml.contains("w:delText")
+    assert xml.contains(">OLDSPOT</w:t>")
+    let back = import_docx(saved)?
+    let p = back.paragraphs[0]
+    assert p.text == "x from OLDSPOT to NEWSPOT"
+    assert p.rev == ""
+    assert para_fmt_at(p, 8).rev == "movefrom"
+    assert para_fmt_at(p, 19).rev == "moveto"
+    assert para_fmt_at(p, 3).rev == ""
+}
+
 test "39 text wraps by the main run when the first run is small" {
     let p = WPara { text: "No. LARGE TEXT THAT WRAPS OVER SEVERAL LINES", size_pt: 32, spans: [WSpan { from: 0, to: 4, fmt: WFmt { size_pt: 8 } }] }
     assert pdf_printable_para(p).size_pt == 32
