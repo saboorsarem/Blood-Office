@@ -477,6 +477,18 @@ fn docx_footnotes_text(raw: [u8]) -> Vec<str> {
     out
 }
 
+fn docx_change_tag_name(buf: [u8], token: xml.Token) -> str {
+    if token.named(buf, "rPrChange") { return "rPrChange" }
+    if token.named(buf, "pPrChange") { return "pPrChange" }
+    if token.named(buf, "sectPrChange") { return "sectPrChange" }
+    if token.named(buf, "tblPrChange") { return "tblPrChange" }
+    if token.named(buf, "tblGridChange") { return "tblGridChange" }
+    if token.named(buf, "trPrChange") { return "trPrChange" }
+    if token.named(buf, "tcPrChange") { return "tcPrChange" }
+    if token.named(buf, "tblPrExChange") { return "tblPrExChange" }
+    ""
+}
+
 fn docx_take_runs(mut p: WPara, runs: Vec<WSpan>) {
     if runs.is_empty() { return }
     let main: u64 = 0
@@ -531,6 +543,8 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
     let instr_buf = std.bytes.Bytes.new()
     let citations: Vec<str> = []
     let cite_display: str = ""
+    let skip_tag: str = ""
+    let skip_depth: u64 = 0
 
     loop {
         let step = s.next() catch { _ => fail OError.Invalid { message: "Malformed XML in word/document.xml" } }
@@ -540,7 +554,16 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
                 let is_start = token.kind is .StartTag
                 let is_empty = token.kind is .EmptyTag
                 let is_end = token.kind is .EndTag
-                if (is_start || is_empty) && token.named(buf, "tbl") {
+                if skip_depth > 0 {
+                    if is_start && token.named(buf, skip_tag) {
+                        skip_depth += 1
+                    } else if is_end && skip_depth > 0 && token.named(buf, skip_tag) {
+                        skip_depth -= 1
+                    }
+                } else if is_start && docx_change_tag_name(buf, token) != "" {
+                    skip_tag = docx_change_tag_name(buf, token)
+                    skip_depth = 1
+                } else if (is_start || is_empty) && token.named(buf, "tbl") {
                     if is_start {
                         in_tbl = true
                         tbl_rows = []
@@ -739,6 +762,10 @@ pub fn import_docx(raw: [u8]) -> WriterDoc fails { OError } {
             .NeedMore => break
             .Eof => break
         }
+    }
+    // An unclosed element would silently hide or mark everything after it.
+    if skip_depth > 0 {
+        fail OError.Invalid { message: "Malformed XML in word/document.xml" }
     }
     if paras.is_empty() { paras.push(WPara {}) }
     let src_prefix = if first_start > 0 && first_start <= doc_len { doc_text[0..first_start].clone() } else { "" }

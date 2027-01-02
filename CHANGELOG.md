@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Writer: importing a `.docx` ignores old formatting stored in tracked-change history (`w:rPrChange`, `w:pPrChange`, and related property-change records), so the current formatting wins.
+
 ### Changed
 
 - **Calmer shell.** The window chrome is one clean line: a small brand dot, the Writer / Calc / Slides switch as filled pills, the document tabs, then undo, redo, theme and the window buttons. The toolbar uses flat ghost buttons with short labels (`H1`, `H2`, `•`, `1.`, `Σ`) and a soft tinted state for the active style, list and alignment instead of a heavy ribbon border, and the status bar drops the duplicated file name so the page, word and zoom readouts sit on the right.

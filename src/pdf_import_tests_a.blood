@@ -1,0 +1,43 @@
+namespace office
+
+priv fn docx_with_body(body: str) -> Vec<u8> fails { OError } {
+    let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\"><w:body>${body}</w:body></w:document>"
+    let parts: Vec<ZipEntryText> = [
+        ZipEntryText { path: "[Content_Types].xml", text: "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>" }
+        ZipEntryText { path: "word/document.xml", text: xml }
+    ]
+    zip_write_text_entries(parts)?
+}
+
+test "docx ignores old tracked run and paragraph formatting" {
+    let body = "<w:p><w:pPr><w:jc w:val=\"right\"/><w:pPrChange w:id=\"1\" w:author=\"Old\"><w:pPr><w:jc w:val=\"center\"/></w:pPr></w:pPrChange></w:pPr><w:r><w:rPr><w:color w:val=\"000000\"/><w:sz w:val=\"24\"/><w:rPrChange w:id=\"2\" w:author=\"Old\"><w:rPr><w:b/><w:color w:val=\"FF0000\"/><w:sz w:val=\"60\"/></w:rPr></w:rPrChange></w:rPr><w:t>Current</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    let p = doc.paragraphs[0]
+    assert p.text == "Current"
+    assert p.align == "right"
+    assert !p.bold
+    assert p.color == "000000"
+    assert p.size_pt == 12u64
+}
+
+test "docx skipped change tags nest and empty tags skip nothing" {
+    let body = "<w:p><w:pPr><w:jc w:val=\"right\"/><w:pPrChange w:id=\"1\"><w:pPr><w:rPrChange w:id=\"2\"><w:rPr><w:b/></w:rPr></w:rPrChange><w:jc w:val=\"center\"/></w:pPr></w:pPrChange></w:pPr><w:r><w:rPr><w:rPrChange w:id=\"3\"/><w:color w:val=\"000000\"/><w:sz w:val=\"24\"/><w:rPrChange w:id=\"4\"><w:rPr><w:rPrChange w:id=\"5\"><w:rPr><w:b/></w:rPr></w:rPrChange><w:color w:val=\"FF0000\"/><w:sz w:val=\"60\"/></w:rPr></w:rPrChange></w:rPr><w:t>Nested</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    let p = doc.paragraphs[0]
+    assert p.text == "Nested"
+    assert p.align == "right"
+    assert !p.bold
+    assert p.color == "000000"
+    assert p.size_pt == 12u64
+}
+
+priv fn docx_import_fails(body: str) -> bool {
+    let Option.Some(raw) = (try docx_with_body(body)).ok() else { return false }
+    (try import_docx(raw)).ok() is .None
+}
+
+test "unclosed tracked formatting fails instead of hiding the rest" {
+    assert docx_import_fails("<w:p><w:r><w:rPr><w:rPrChange></w:rPr><w:t>x</w:t></w:r></w:p>")
+}
