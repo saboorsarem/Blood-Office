@@ -906,10 +906,8 @@ fn parse_worksheet_validations(xml_bytes: Vec<u8>) -> Vec<DataValidation> fails 
 
 priv fn unquote_formula(raw: str) -> str {
     let t = raw.trim()
-    if t.len() >= 2u64 {
-        let a = t[0..1]
-        let b = t[t.len() - 1u64..t.len()]
-        if a == "\"" && b == "\"" { return t[1..t.len() - 1u64].clone() }
+    if t.len() >= 2u64 && t.starts_with("\"") && t.ends_with("\"") {
+        return t[1..t.len() - 1u64].clone()
     }
     t.clone()
 }
@@ -975,9 +973,8 @@ fn xlsx_text_decode(s: str) -> str {
 fn find_str_sub(hay: str, from: u64, needle: str) -> Option<u64> {
     if needle.is_empty() || from >= hay.len() { return .None }
     let s = hay[from..hay.len()].clone()
-    let pos = s.find(needle) ?? 0u64
-    return .Some(from + pos)
-    .None
+    let pos = s.find(needle) catch { std.NotFound { .. } => return .None }
+    .Some(from + pos)
 }
 
 fn parse_chart_range(xml_text: str) -> str {
