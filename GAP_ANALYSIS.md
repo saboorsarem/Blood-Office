@@ -338,7 +338,8 @@ Landed in 0.11.0:
 | On-canvas handles / drag-move / drag-resize / drag-rotate | **BLOCKED** | `ui.Box` is flex-only with no absolute positioning or pointer-coordinate events; geometry edits go through the inspector and model. |
 | Excel PivotTable cache, slicers, timeline | **BLOCKED** | Native pivot summary sheets only. |
 | Legacy `.doc` / `.xls` / `.ppt` import | **BLOCKED** | CFB/OLE + BIFF/MS-DOC decoders are research-scale. |
-| Presenter View, narration/rehearse recording, freehand ink | **BLOCKED** | No second present window surface, audio capture or pointer-path events in `ui`. |
+| Presenter View | **DONE** | `src/presenter.blood`; `ui.app.Runner` opens the audience window as a second window. |
+| Narration/rehearse recording, freehand ink | **BLOCKED** | No audio capture or pointer-path events in `ui`. |
 | Spelling / thesaurus / translate, OMML equations, SmartArt auto-layout | **BLOCKED** | No local dictionary/translation data or layout engine. |
 
 ## 0.13.0 parity batch — design notes
