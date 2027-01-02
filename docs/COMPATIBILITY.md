@@ -75,7 +75,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 ### 2.3 PDF output details
 
 - PDF version 1.4, single content stream per page, classic cross-reference table, `%%EOF` trailer.
-- Word-wrapped paragraphs using per-font character-width estimates; pagination on A4.
+- Word-wrapped paragraphs using per-font character-width estimates; pagination on A4, including table rows that continue or split across pages.
 - Page numbers rendered in the bottom margin.
 - Text is extractable and searchable (standard WinAnsi encoding, plus ZapfDingbats for supported symbol glyphs; no outlines).
 

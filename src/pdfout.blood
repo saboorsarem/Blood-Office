@@ -196,46 +196,61 @@ priv struct PdfTextLine {
     gap_after: f64 = 4.0
 }
 
-fn pdf_table_stream(mut page_buf: std.bytes.Bytes, t: WTable, x0: f64, mut y: f64, width: f64, bottom: f64, start_row: u64) -> (f64, u64) {
+fn pdf_table_stream(mut page_buf: std.bytes.Bytes, t: WTable, x0: f64, mut y: f64, width: f64, bottom: f64, start_row: u64, start_line: u64, mut row_lines: Vec<Vec<str>>) -> (f64, u64, u64) {
     let cols = if t.cols < 1 { 1u64 } else { t.cols }
     let col_w = width / cols.to_f64()
     let line_h = 11.0
     let r = start_row
+    let line_off = start_line
     loop {
-        if r >= t.rows { return (y - 6.0, t.rows) }
-        let row_lines: Vec<Vec<str>> = []
-        let n_lines: u64 = 1
-        for c in 0..cols {
+        if r >= t.rows { return (y - 6.0, t.rows, 0u64) }
+        // A row that continues on the next page keeps its wrapped lines.
+        for c in row_lines.len()..cols {
             let ix = r * cols + c
             let cell = if ix < t.cells.len() { t.cells[ix].clone() } else { WCell { text: "" } }
             let is_head = t.header && r == 0
             let font = if is_head || cell.bold { 2u64 } else { 1u64 }
             let wrapped = wrap_para_words(cell.text, 9, font, col_w - 8.0)
-            if wrapped.len() > n_lines { n_lines = wrapped.len() }
             row_lines.push(wrapped)
         }
-        let row_h = 9.0 + n_lines.to_f64() * line_h
-        if y - row_h < bottom { return (y, r) }
+        let n_lines: u64 = 1
+        for lines in row_lines { if lines.len() > n_lines { n_lines = lines.len() } }
+        let left_lines = if line_off < n_lines { n_lines - line_off } else { 0u64 }
+        if left_lines == 0 {
+            line_off = 0
+            row_lines.clear()
+            r += 1
+            continue
+        }
+        let avail = y - bottom - 9.0
+        let fit = if avail < line_h { 0u64 } else { ((avail + 0.001) / line_h).to_u64() }
+        if fit == 0 { return (y, r, line_off) }
+        let take = if left_lines < fit { left_lines } else { fit }
+        let chunk_h = 9.0 + take.to_f64() * line_h
         for c in 0..cols {
             let cx = x0 + c.to_f64() * col_w
             let is_head = t.header && r == 0
             let ix = r * cols + c
             let bold = if ix < t.cells.len() { t.cells[ix].bold } else { false }
             let font = if is_head || bold { 2u64 } else { 1u64 }
-            if is_head { page_buf.push_str("0.69 0.12 0.18 rg ${format_decimal(cx, 1, true)} ${format_decimal(y - row_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(row_h, 1, true)} re f
+            if is_head { page_buf.push_str("0.69 0.12 0.18 rg ${format_decimal(cx, 1, true)} ${format_decimal(y - chunk_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(chunk_h, 1, true)} re f
 ") }
-            page_buf.push_str("0.79 0.8 0.86 RG 0.7 w ${format_decimal(cx, 1, true)} ${format_decimal(y - row_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(row_h, 1, true)} re S
+            page_buf.push_str("0.79 0.8 0.86 RG 0.7 w ${format_decimal(cx, 1, true)} ${format_decimal(y - chunk_h, 1, true)} ${format_decimal(col_w, 1, true)} ${format_decimal(chunk_h, 1, true)} re S
 ")
             let col = if is_head { "1 1 1" } else { "0.12 0.12 0.16" }
             let lines = row_lines[c]
-            for li in 0..lines.len() {
+            let shown = if lines.len() > line_off + take { take } else { if lines.len() > line_off { lines.len() - line_off } else { 0u64 } }
+            for li in 0..shown {
                 let ty = y - 4.0 - (li + 1).to_f64() * line_h + 3.0
-                let ops = pdf_text_ops(lines[li], font, 9)
+                let ops = pdf_text_ops(lines[line_off + li], font, 9)
                 page_buf.push_str("BT /F${font} 9 Tf ${col} rg 1 0 0 1 ${format_decimal(cx + 4.0, 1, true)} ${format_decimal(ty, 1, true)} Tm ${ops}ET
 ")
             }
         }
-        y -= row_h
+        y -= chunk_h
+        if take < left_lines { return (y, r, line_off + take) }
+        line_off = 0
+        row_lines.clear()
         r += 1
     }
 }
@@ -354,17 +369,21 @@ fn render_pdf(doc: WriterDoc) -> Vec<u8> {
     for p in doc.paragraphs {
         if para_is_table(p) {
             let mut_row = 0u64
+            let mut_line = 0u64
+            let row_lines: Vec<Vec<str>> = []
             loop {
                 if mut_row >= p.table.rows { break }
-                if y - 20.0 < 62.0 {
+                let (ny, nr, nl) = pdf_table_stream(mut page_buf, p.table, margin_x, mut y, content_w, 62.0, mut_row, mut_line, mut row_lines)
+                if nr == mut_row && nl == mut_line {
+                    if page_buf.len() == 0 { break }
                     pages.push(page_buf.to_str() ?? "")
                     page_buf = std.bytes.Bytes.new()
                     y = page_h - margin_x
+                } else {
+                    y = ny
+                    mut_row = nr
+                    mut_line = nl
                 }
-                let (ny, nr) = pdf_table_stream(mut page_buf, p.table, margin_x, mut y, content_w, 62.0, mut_row)
-                y = ny
-                if nr == mut_row { break }
-                mut_row = nr
             }
             y -= 8.0
             continue

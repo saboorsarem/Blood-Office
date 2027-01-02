@@ -17,7 +17,7 @@ priv struct PdfAtom {
 
 priv fn pdf_page_streams(pdf_bytes: [u8]) -> Vec<str> {
     let raw = std.text.from_utf8_lossy(pdf_bytes)
-    let chunks = raw.split("stream\n")
+    let chunks = raw.split("\nstream\n")
     let out: Vec<str> = []
     for i in 1..chunks.len() {
         let chunk = chunks[i]
@@ -94,6 +94,12 @@ priv fn pdf_body_atoms(pdf_bytes: [u8]) -> Vec<PdfAtom> {
 priv fn near(a: f64, b: f64) -> bool {
     let d = if a > b { a - b } else { b - a }
     d < 0.05
+}
+
+priv fn repeat_text(s: str, n: u64) -> str {
+    let out = ""
+    for _i in 0..n { out.push(s) }
+    out
 }
 
 test "37 import docx reads cr breaks in body and cells" {
@@ -193,6 +199,70 @@ test "35 table rows pad short rows to the widest row" {
     assert near(cx, 221.0) && near(ex, 221.0)
     assert near(fx, 382.0)
     assert near(dy, ey) && near(ey, fy)
+}
+
+test "34 pdf table rows continue on later pages" {
+    let paras: Vec<WPara> = []
+    for i in 0..33u64 { paras.push(WPara { text: "Filler ${i}" }) }
+    let filler = repeat_text("word ", 120u64)
+    let rows: Vec<Vec<WCell>> = []
+    for r in 0..6u64 {
+        rows.push([
+            WCell { text: "ROW${r} ${filler}" },
+            WCell { text: "SIDE${r} ${filler}" },
+        ])
+    }
+    paras.push(table_para(table_from_grid(rows, false)))
+    paras.push(WPara { text: "AFTER TABLE" })
+    let bytes = export_pdf(WriterDoc { paragraphs: paras })
+    let joined = ""
+    for atom in pdf_body_atoms(bytes) {
+        joined.push(atom.text)
+        joined.push("\n")
+    }
+    let mut_pos = 0u64
+    for r in 0..6u64 {
+        let tok = "ROW${r}"
+        assert joined.split(tok).len() == 2
+        let pos = joined.find(tok) ?? joined.len()
+        assert pos > mut_pos || r == 0 && pos == 0
+        mut_pos = pos
+    }
+    let after_pos = joined.find("AFTER TABLE") ?? 0
+    assert after_pos > mut_pos && after_pos > 0
+}
+
+test "34 pdf tall table row splits across pages" {
+    let cell_text = ""
+    let expected = ""
+    for i in 0..300u64 {
+        let num = i + 1
+        let pad = if num < 10 { "00" } else if num < 100 { "0" } else { "" }
+        let line = "L${pad}${num}"
+        if i > 0 { cell_text.push("\n") }
+        cell_text.push(line)
+        expected.push(line)
+        expected.push("\n")
+    }
+    let t = table_from_grid([
+        [WCell { text: cell_text }],
+    ], false)
+    let bytes = export_pdf(WriterDoc { paragraphs: [table_para(t)] })
+    let pages = pdf_pages_atoms(bytes)
+    assert pages.len() == 5
+    let joined = ""
+    for page in pages {
+        let page_has_line = false
+        for atom in page {
+            if atom.text.starts_with("Page ") { continue }
+            assert atom.y >= 62.0
+            page_has_line = true
+            joined.push(atom.text)
+            joined.push("\n")
+        }
+        assert page_has_line
+    }
+    assert joined == expected
 }
 
 test "37 styled line break keeps bold and one list marker" {
