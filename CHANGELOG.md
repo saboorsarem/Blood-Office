@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Writer: importing a `.docx` ignores old formatting stored in tracked-change history (`w:rPrChange`, `w:pPrChange`, and related property-change records), so the current formatting wins.
+- Writer: `.docx` import reads a single `mc:AlternateContent` branch (the first supported `mc:Choice`, otherwise `mc:Fallback`) instead of duplicating text from every branch.
 
 ### Changed
 

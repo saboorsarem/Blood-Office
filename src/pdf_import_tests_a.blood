@@ -33,6 +33,30 @@ test "docx skipped change tags nest and empty tags skip nothing" {
     assert p.size_pt == 12u64
 }
 
+test "docx AlternateContent reads one supported choice" {
+    let body = "<w:p><mc:AlternateContent><mc:Choice Requires=\"w14 wps\"><w:r><w:t>Choice</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>Fallback</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "Choice"
+}
+
+test "docx AlternateContent falls back for unknown Requires" {
+    let body = "<w:p><mc:AlternateContent><mc:Choice Requires=\"wps unknown\"><w:r><w:t>Choice</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>Fallback</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "Fallback"
+    let body2 = "<w:p><mc:AlternateContent><mc:Choice Requires=\"foo\"><w:r><w:t>Bad</w:t></w:r></mc:Choice><mc:Choice Requires=\"wps\"><w:r><w:t>Second</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>Fallback</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p>"
+    let doc2 = import_docx(docx_with_body(body2)?)?
+    assert doc2.paragraphs[0].text == "Second"
+}
+
+test "docx AlternateContent nests and reads several in one paragraph" {
+    let body = "<w:p><mc:AlternateContent><mc:Choice Requires=\"wps\"><w:r><w:t>Outer</w:t></w:r><mc:AlternateContent><mc:Choice Requires=\"w14\"><w:r><w:t>Inner</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>BadInner</w:t></w:r></mc:Fallback></mc:AlternateContent></mc:Choice><mc:Fallback><w:r><w:t>BadOuter</w:t></w:r></mc:Fallback></mc:AlternateContent><mc:AlternateContent><mc:Choice Requires=\"a14\"><w:r><w:t>Two</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>BadTwo</w:t></w:r></mc:Fallback></mc:AlternateContent><w:r><w:t>After</w:t></w:r></w:p>"
+    let doc = import_docx(docx_with_body(body)?)?
+    assert doc.paragraphs.len() == 1
+    assert doc.paragraphs[0].text == "OuterInnerTwoAfter"
+}
+
 priv fn docx_import_fails(body: str) -> bool {
     let Option.Some(raw) = (try docx_with_body(body)).ok() else { return false }
     (try import_docx(raw)).ok() is .None
@@ -40,4 +64,8 @@ priv fn docx_import_fails(body: str) -> bool {
 
 test "unclosed tracked formatting fails instead of hiding the rest" {
     assert docx_import_fails("<w:p><w:r><w:rPr><w:rPrChange></w:rPr><w:t>x</w:t></w:r></w:p>")
+}
+
+test "unclosed AlternateContent fails instead of hiding the rest" {
+    assert docx_import_fails("<w:p><mc:AlternateContent></w:p><w:p><w:r><w:t>x</w:t></w:r></w:p>")
 }
