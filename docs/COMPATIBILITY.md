@@ -48,7 +48,7 @@ Legend: **Yes** = fully supported · **Partial** = supported with documented lim
 | Indents and line spacing | Yes | Yes | No | `w:ind` left/right/firstLine in twips and `w:spacing` line (240 = single) in twips |
 | Font size | Yes | Yes | Yes | Stored in points |
 | Text color | Yes | Yes | Yes | Hex RGB; PDF writes exact RGB values via the `rg` operator |
-| Alignment | Yes | Yes | Yes | Left, center, right, justify |
+| Alignment | Yes | Yes | Yes | Left, center, right, justify; PDF centers and right-aligns using measured Helvetica widths (styled runs and list markers included) |
 | Bullet and numbered lists | Yes | Yes | Partial | PDF renders list markers as text; OOXML uses `numbering.xml` (`numId` 1 = bullet, 2 = decimal) |
 | Document title / author | Yes | Yes | No | Written to `docProps/core.xml`; PDF output carries no document-info dictionary |
 | Tables | Partial | Yes | Yes | Rows, columns, header and cell bold/alignment export as real `<w:tbl>`; imported tables keep cell text, paragraph line breaks, and bold/alignment (inline formatting inside cells is flattened) |

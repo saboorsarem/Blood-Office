@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Writer imports and exports non-breaking and soft hyphens, drawing U+2011 as a hyphen and breaking lines at U+00AD without counting it as visible text.
 - Writer preserves manual and paragraph page breaks (`w:br w:type="page"`, `w:pageBreakBefore`) in DOCX and PDF, keeping column breaks as line breaks and treating form feeds as line breaks in text exports.
 - Writer keeps hidden (`w:vanish`) runs in the model and saved DOCX but omits them from PDF output, including hidden paragraphs that should take no space or list number. Hidden text in table cells still prints.
+- Writer PDF export centers and right-aligns lines using exact Helvetica width metrics, including styled runs and list markers.
 
 ### Changed
 
