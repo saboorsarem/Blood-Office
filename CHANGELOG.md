@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `Space` moves to the next slide in Present mode, like `→`, `Enter` and `PageDown`.
+- **Presenter View** for Slides: the editor window shows the current slide, the next slide, the speaker notes and a clock that can be paused, while a second window shows only the slides. On Windows with two screens, the slides open full screen on the screen the editor is not on.
+
+### Changed
+
+- **Calmer shell.** The window chrome is one clean line: a small brand dot, the Writer / Calc / Slides switch as filled pills, the document tabs, then undo, redo, theme and the window buttons. The toolbar uses flat ghost buttons with short labels (`H1`, `H2`, `•`, `1.`, `Σ`) and a soft tinted state for the active style, list and alignment instead of a heavy ribbon border, and the status bar drops the duplicated file name so the page, word and zoom readouts sit on the right.
+- **Palette.** Dark mode is a neutral graphite (`#0E0F12` desk, `#141519` panels, `#23252B` hairlines) and the accent is the Blood Office red (`#E11D3A`) instead of blue; the light theme uses the same red on near-white. Group separators, button radii and hover colours were aligned across all three studios.
+
+### Documentation
+
+- Replaced the README banner (`docs/screenshots/banner.png`) with the new Blood Office Futuristic Suite artwork and refreshed the star history chart, stars/downloads badges, and README star count (183 stars).
+- **Featured on [blood.so](https://blood.so/):** Blood Office is listed in the Featured section of the Blood ecosystem directory with the line *“Write a report, crunch numbers and build a slide deck in one desktop app.”* Added the `featured on blood.so` badge to `README.md` and the 23 localized READMEs, a featured callout and Credits entry in `README.md`, and a mention on the project site.
+- Brought `README.md` up to date with v0.17.0: one toolbar row with the tabbed menus behind **More**, 196 VM tests, and current Calc and Slides scope (charts, column widths, pictures, speaker notes, transitions, animations).
+
 ### Fixed
 
 - Writer: importing a `.docx` ignores old formatting stored in tracked-change history (`w:rPrChange`, `w:pPrChange`, and related property-change records), so the current formatting wins.
@@ -20,17 +36,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Writer preserves manual and paragraph page breaks (`w:br w:type="page"`, `w:pageBreakBefore`) in DOCX and PDF, keeping column breaks as line breaks and treating form feeds as line breaks in text exports.
 - Writer keeps hidden (`w:vanish`) runs in the model and saved DOCX but omits them from PDF output, including hidden paragraphs that should take no space or list number. Hidden text in table cells still prints.
 - Writer PDF export centers and right-aligns lines using exact Helvetica width metrics, including styled runs and list markers.
-
-### Changed
-
-- **Calmer shell.** The window chrome is one clean line: a small brand dot, the Writer / Calc / Slides switch as filled pills, the document tabs, then undo, redo, theme and the window buttons. The toolbar uses flat ghost buttons with short labels (`H1`, `H2`, `•`, `1.`, `Σ`) and a soft tinted state for the active style, list and alignment instead of a heavy ribbon border, and the status bar drops the duplicated file name so the page, word and zoom readouts sit on the right.
-- **Palette.** Dark mode is a neutral graphite (`#0E0F12` desk, `#141519` panels, `#23252B` hairlines) and the accent is the Blood Office red (`#E11D3A`) instead of blue; the light theme uses the same red on near-white. Group separators, button radii and hover colours were aligned across all three studios.
-
-### Documentation
-
-- Replaced the README banner (`docs/screenshots/banner.png`) with the new Blood Office Futuristic Suite artwork and refreshed the star history chart, stars/downloads badges, and README star count (183 stars).
-- **Featured on [blood.so](https://blood.so/):** Blood Office is listed in the Featured section of the Blood ecosystem directory with the line *“Write a report, crunch numbers and build a slide deck in one desktop app.”* Added the `featured on blood.so` badge to `README.md` and the 23 localized READMEs, a featured callout and Credits entry in `README.md`, and a mention on the project site.
-- Brought `README.md` up to date with v0.17.0: one toolbar row with the tabbed menus behind **More**, 196 VM tests, and current Calc and Slides scope (charts, column widths, pictures, speaker notes, transitions, animations).
 
 ## [0.17.0] - 2027-01-02
 
