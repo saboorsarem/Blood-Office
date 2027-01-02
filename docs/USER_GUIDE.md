@@ -227,6 +227,15 @@ Present mode hides the editor chrome and shows the current slide with a minimal 
 | `←`, `PageUp` | Previous slide |
 | `Esc` | Exit Present mode |
 
+### Presenter View
+
+**Presenter View**, next to **▶ Present**, starts the show from the current slide in two windows:
+
+- The editor window shows the current slide, the next slide, the speaker notes, and a clock with **Pause** and **Reset**.
+- The show window shows only the slides, for the audience.
+
+On Windows with two screens, the show window opens full screen on the screen the editor is not on. Otherwise, move the show window to the screen you want and press `F11` in it for full screen. The Present mode keys work in both windows, and closing the show window ends the show.
+
 ### Saving and exporting
 
 | Format | Open | Save As | Export dialog | Notes |

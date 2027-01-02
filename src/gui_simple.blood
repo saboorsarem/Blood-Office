@@ -76,6 +76,7 @@ fn draw_slides_bar(mut v: ui.View<Msg>, s: State) {
         sec_btn(mut v, s.dark_mode, "q-pic", "Picture", .ShapeAddPicture)
         v.space()
         prim_btn(mut v, "q-present", "▶ Present", .PresentToggle)
+        sec_btn(mut v, s.dark_mode, "q-presenter", "Presenter View", .PresenterStart)
         tool_btn(mut v, s.dark_mode, "q-panel", "Panel", s.inspector_open, .ToggleInspector)
         menu_toggle(mut v, s)
     }

@@ -118,23 +118,35 @@ pub fn present_key(key: ui.KeyIn, headless: bool) -> Option<Msg> {
     }
 }
 
+pub fn present_keys(mut v: ui.View<Msg>, s: State) {
+    let keys: [ui.KeyIn; 7] = [ui.KeyIn.Escape, ui.KeyIn.Right, ui.KeyIn.Enter, ui.KeyIn.PageDown, ui.KeyIn.Space, ui.KeyIn.Left, ui.KeyIn.PageUp]
+    for key in keys {
+        if present_key(key, s.headless) is .Some(msg) { v.key(key, ui.Mods {}, msg) }
+    }
+}
+
+/// Paints a slide `w` wide; `pics` are the pictures loaded into the window being drawn.
+pub fn show_slide(mut v: ui.View<Msg>, s: State, key: str, sl: Slide, pics: Vec<SlidePic>, w: f32, radius: f32) {
+    let card = v.style(ui.Style {
+        bg: .Some(ucol(slide_bg_u32(sl, false)))
+        radius
+        shadow_blur: 28.0
+        shadow_alpha: 0.5
+        shadow_dy: 8.0
+    })
+    v.stack(key, ui.Box { w: .Fixed(w), h: .Fixed(slide_height(s.slides.size, w)), style: card }) { mut v =>
+        draw_slide_static_content(mut v, sl, 1.25 * w / PRESENT_W)
+        paint_slide_shapes(mut v, s, sl, pics, w / slide_width(s.slides.size).to_f32(), false, false)
+    }
+}
+
 pub fn draw_present(s: State, mut v: ui.View<Msg>) {
     let sl = s.slides.slides[s.slides.active]
     let bg_st = v.style(st_box(theme_present(), 24.0, 18.0, 0.0))
     v.col("present-root", ui.Box { w: .Fill, h: .Fill, gap: 14.0, align: .Center, justify: .Center, style: bg_st }) { mut v =>
-        let slide_st = v.style(ui.Style {
-            bg: .Some(ucol(slide_bg_u32(sl, false)))
-            radius: 8.0
-            shadow_blur: 28.0
-            shadow_alpha: 0.5
-            shadow_dy: 8.0
-        })
         let show_h = slide_height(s.slides.size, PRESENT_W)
         let fit = fit_scale(PRESENT_W, show_h, v.width() - 48.0, v.height() - 110.0)
-        v.stack("present-slide", ui.Box { w: .Fixed(PRESENT_W * fit), h: .Fixed(show_h * fit), style: slide_st }) { mut v =>
-            draw_slide_static_content(mut v, sl, 1.25 * fit)
-            paint_slide_shapes(mut v, s, sl, PRESENT_W * fit / slide_width(s.slides.size).to_f32(), false, false)
-        }
+        show_slide(mut v, s, "present-slide", sl, s.pics, PRESENT_W * fit, 8.0)
         let bar_st = v.style(st_box(theme_chrome(s.dark_mode), 14.0, 8.0, 8.0))
         v.row("present-bar", ui.Box { w: .Fixed(PRESENT_W * fit), gap: 14.0, align: .Center, style: bar_st }) { mut v =>
             sec_btn(mut v, s.dark_mode, "pr-prev", "◀ Previous", .PresentPrev)
@@ -143,10 +155,7 @@ pub fn draw_present(s: State, mut v: ui.View<Msg>) {
             prim_btn(mut v, "pr-next", "Next ▶", .PresentNext)
             sec_btn(mut v, s.dark_mode, "pr-exit", "Exit (Esc)", .PresentToggle)
         }
-        let keys: [ui.KeyIn; 7] = [ui.KeyIn.Escape, ui.KeyIn.Right, ui.KeyIn.Enter, ui.KeyIn.PageDown, ui.KeyIn.Space, ui.KeyIn.Left, ui.KeyIn.PageUp]
-        for key in keys {
-            if present_key(key, s.headless) is .Some(msg) { v.key(key, ui.Mods {}, msg) }
-        }
+        present_keys(mut v, s)
     }
 }
 
@@ -358,6 +367,7 @@ pub fn draw_slides(s: State, mut v: ui.View<Msg>) {
             } else if s.slide_tab == "Slide Show" {
                 prim_btn(mut v, "s-play-start", "▶ From Start", .SlideShowFromStart)
                 prim_btn(mut v, "s-play-cur", "▶ From Current Slide", .PresentToggle)
+                sec_btn(mut v, s.dark_mode, "s-play-pv", "Presenter View", .PresenterStart)
                 tool_btn(mut v, s.dark_mode, "s-hide2", "Hide Slide", sl.hidden, .SlideHideToggle)
                 lbl(mut v, "Arrow keys navigate, Esc leaves the show.", theme_muted(s.dark_mode), 11.0)
             } else if s.slide_tab == "Insert" {
@@ -445,7 +455,7 @@ pub fn draw_slides(s: State, mut v: ui.View<Msg>) {
                 })
                 v.stack("s-slide-card", ui.Box { w: .Fixed(SLIDE_W * zs), h: .Fixed(slide_height(s.slides.size, SLIDE_W) * zs), style: slide_box_st }) { mut v =>
                     draw_slide_editor(mut v, s, zs)
-                    paint_slide_shapes(mut v, s, sl, unit, s.dark_mode, true)
+                    paint_slide_shapes(mut v, s, sl, s.pics, unit, s.dark_mode, true)
                 }
                 v.on_input { move e => slide_input(s, unit, move e) }
             }

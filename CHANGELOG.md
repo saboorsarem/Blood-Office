@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `Space` moves to the next slide in Present mode, like `→`, `Enter` and `PageDown`.
+- **Presenter View** for Slides: the editor window shows the current slide, the next slide, the speaker notes and a clock that can be paused, while a second window shows only the slides. On Windows with two screens, the slides open full screen on the screen the editor is not on.
 
 ### Changed
 
