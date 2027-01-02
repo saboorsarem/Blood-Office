@@ -14,7 +14,7 @@ Package {
         Dep { name: "pdf", source: .Blood }
     ]
     ffi: Ffi {
-        symbols: ["blood_office_install_window_icon", "blood_office_set_dark_titlebar", "blood_office_zoom_window", "blood_office_portal_*"]
+        symbols: ["blood_office_install_window_icon", "blood_office_set_dark_titlebar", "blood_office_zoom_window", "blood_office_show_on_other_screen", "blood_office_portal_*"]
         common: Link {
             c_sources: ["build-support/icon/window_icon.c", "build-support/linux/portal.c"]
         }

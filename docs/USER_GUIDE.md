@@ -223,9 +223,18 @@ Present mode hides the editor chrome and shows the current slide with a minimal 
 
 | Key | Action |
 |---|---|
-| `→`, `Enter`, `PageDown` | Next slide |
+| `→`, `Space`, `Enter`, `PageDown` | Next slide |
 | `←`, `PageUp` | Previous slide |
 | `Esc` | Exit Present mode |
+
+### Presenter View
+
+**Presenter View**, next to **▶ Present**, starts the show from the current slide in two windows:
+
+- The editor window shows the current slide, the next slide, the speaker notes, and a clock with **Pause** and **Reset**.
+- The show window shows only the slides, for the audience.
+
+On Windows with two screens, the show window opens full screen on the screen the editor is not on. Otherwise, move the show window to the screen you want and press `F11` in it for full screen. The Present mode keys work in both windows, and closing the show window ends the show.
 
 ### Saving and exporting
 
@@ -261,7 +270,7 @@ On macOS, use `Cmd` instead of `Ctrl`.
 | `Home` / `Ctrl+Home` | Calc | Go to column A / to A1 |
 | `PageUp` / `PageDown` | Calc | Move the selection by one page |
 | `→` / `←` / `PageDown` / `PageUp` | Present mode | Navigate slides |
-| `Enter` | Present mode | Next slide |
+| `Enter` / `Space` | Present mode | Next slide |
 | `Esc` | Present mode | Exit to the editor |
 
 Undo history is maintained separately for Writer, Calc, and Slides, so undoing an edit in one studio never affects the others.
