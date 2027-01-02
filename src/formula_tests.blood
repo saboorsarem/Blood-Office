@@ -175,3 +175,28 @@ test "formula date financial and lookup functions" {
     let b = calc_set_cell(b, 0, 3, 1, "=HLOOKUP(\"k1\",B1:C2,2)")
     assert cell_display(b, 0, 3, 1) == "v1"
 }
+
+test "formula RIGHT and conditional criteria handle UTF-8 boundaries" {
+    let b = calc_blank("T")
+    let b = calc_set_cell(b, 0, 0, 0, "café")
+    let b = calc_set_cell(b, 0, 1, 0, "é")
+    let b = calc_set_cell(b, 0, 2, 0, "éx")
+    let b = calc_set_cell(b, 0, 3, 0, "10")
+    let b = calc_set_cell(b, 0, 4, 0, "20")
+    let b = calc_set_cell(b, 0, 5, 0, "=RIGHT(A1,1)")
+    assert cell_display(b, 0, 5, 0) == ""
+    let b = calc_set_cell(b, 0, 6, 0, "=RIGHT(A1,2)")
+    assert cell_display(b, 0, 6, 0) == "é"
+    let b = calc_set_cell(b, 0, 7, 0, "=COUNTIF(A1:A3,\"é\")")
+    assert eval_cell(b, 0, 7, 0).n == 1.0
+    let b = calc_set_cell(b, 0, 8, 0, "=COUNTIF(A1:A3,\"éx\")")
+    assert eval_cell(b, 0, 8, 0).n == 1.0
+    let b = calc_set_cell(b, 0, 9, 0, "=SUMIF(A1:A2,\"café\",A4:A5)")
+    assert eval_cell(b, 0, 9, 0).n == 10.0
+    let b = calc_set_cell(b, 0, 10, 0, "=COUNTIF(A1:A2,\"=é\")")
+    assert eval_cell(b, 0, 10, 0).n == 1.0
+    let b = calc_set_cell(b, 0, 11, 0, "=COUNTIF(A1:A2,\"<>é\")")
+    assert eval_cell(b, 0, 11, 0).n == 1.0
+    let b = calc_set_cell(b, 0, 12, 0, "=MID(\"abc\",1,1000000)")
+    assert cell_display(b, 0, 12, 0) == "abc"
+}

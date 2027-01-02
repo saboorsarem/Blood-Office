@@ -712,8 +712,8 @@ priv fn call_named_function(name: str, args: Vec<Vec<FVal>>, dims: Vec<FDims>) -
         "RIGHT" => {
             let s = to_text(nth_scalar(args, 0))
             let n = if args.len() > 1 { to_num(nth_scalar(args, 1)).to_u64() } else { 1u64 }
-            let len = if n > s.len() { s.len() } else { n }
-            fv_str(s[s.len() - len..s.len()].clone())
+            let start = utf8_suffix_start(s, n)
+            fv_str(s[start..s.len()].clone())
         }
         "IFERROR" => {
             let v = nth_scalar(args, 0)
@@ -1089,17 +1089,13 @@ priv fn crit_matches(v: FVal, crit: FVal) -> bool {
     if crit.kind == 3 { return false }
     if crit.kind == 1 {
         let s = crit.s.trim()
-        if s.len() >= 2 {
-            let two = s[0..2]
-            if two == ">=" || two == "<=" || two == "<>" {
-                return crit_compare(v, two, s[2..s.len()].trim())
-            }
+        if s.starts_with(">=") || s.starts_with("<=") || s.starts_with("<>") {
+            let op = if s.starts_with(">=") { ">=" } else if s.starts_with("<=") { "<=" } else { "<>" }
+            return crit_compare(v, op, s[2..s.len()].trim())
         }
-        if s.len() >= 1 {
-            let one = s[0..1]
-            if one == ">" || one == "<" || one == "=" {
-                return crit_compare(v, one, s[1..s.len()].trim())
-            }
+        if s.starts_with(">") || s.starts_with("<") || s.starts_with("=") {
+            let op = if s.starts_with(">") { ">" } else if s.starts_with("<") { "<" } else { "=" }
+            return crit_compare(v, op, s[1..s.len()].trim())
         }
         let num = try_parse_num(s)
         if num is .Some(n) {
@@ -1215,9 +1211,16 @@ priv fn num1(args: Vec<Vec<FVal>>, f: f64 -> f64) -> FVal {
 }
 
 priv fn utf8_prefix_len(s: str, max_bytes: u64) -> u64 {
-    let mut_end = max_bytes
+    let mut_end = if max_bytes > s.len() { s.len() } else { max_bytes }
     while mut_end > 0 && !s.is_char_boundary(mut_end) { mut_end -= 1 }
     mut_end
+}
+
+priv fn utf8_suffix_start(s: str, max_bytes: u64) -> u64 {
+    let len = if max_bytes > s.len() { s.len() } else { max_bytes }
+    let start = s.len() - len
+    while start < s.len() && !s.is_char_boundary(start) { start += 1 }
+    start
 }
 
 priv fn aggregate_fn(name: str, args: Vec<Vec<FVal>>) -> FVal {
