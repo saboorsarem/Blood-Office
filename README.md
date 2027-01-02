@@ -89,7 +89,7 @@ Rendered by Blood Office's native Direct3D 12 + DirectWrite pipeline (1440×900 
 ### Slides — `src/slides_model.blood`, `src/pptx.blood`
 
 - Six layouts (Title Slide, Title + Content, Two Column, Section, Quote, Blank), five theme presets, speaker notes, slide rail with insert/duplicate/delete/reorder, and inline editing on a 16:9 canvas.
-- Full-screen **Present** mode with keyboard navigation (`←` `→` `Enter` `PageUp` `PageDown` `Esc`).
+- Full-screen **Present** mode with keyboard navigation (`←` `→` `Space` `Enter` `PageUp` `PageDown` `Esc`).
 - Reads and writes **`.pptx` (PresentationML)** with slide master, layout, theme, 16:9 slide size, DrawingML text shapes and bullets, contrast-aware colors, and solid backgrounds; also native **`.bslides`**.
 
 ### Shared shell — `src/gui.blood`, `src/app_state.blood`, `src/app_files.blood`, `src/cli.blood`

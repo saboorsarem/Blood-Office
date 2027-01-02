@@ -223,7 +223,7 @@ Present mode hides the editor chrome and shows the current slide with a minimal 
 
 | Key | Action |
 |---|---|
-| `→`, `Enter`, `PageDown` | Next slide |
+| `→`, `Space`, `Enter`, `PageDown` | Next slide |
 | `←`, `PageUp` | Previous slide |
 | `Esc` | Exit Present mode |
 
@@ -261,7 +261,7 @@ On macOS, use `Cmd` instead of `Ctrl`.
 | `Home` / `Ctrl+Home` | Calc | Go to column A / to A1 |
 | `PageUp` / `PageDown` | Calc | Move the selection by one page |
 | `→` / `←` / `PageDown` / `PageUp` | Present mode | Navigate slides |
-| `Enter` | Present mode | Next slide |
+| `Enter` / `Space` | Present mode | Next slide |
 | `Esc` | Present mode | Exit to the editor |
 
 Undo history is maintained separately for Writer, Calc, and Slides, so undoing an edit in one studio never affects the others.

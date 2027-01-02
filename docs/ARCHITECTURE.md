@@ -150,7 +150,7 @@ State ──▶ draw(s, mut v)  [gui.blood → studio draw functions]
 
 ### Present mode
 
-`--present` or the **▶ Present** button sets `State.presenting`. The shell then renders only `draw_present` (slide canvas plus navigation bar) and binds `Escape`, `Left`/`PageUp`, `Right`/`PageDown`, and `Enter` to presenter messages.
+`--present` or the **▶ Present** button sets `State.presenting`. The shell then renders only `draw_present` (slide canvas plus navigation bar) and binds `Escape`, `Left`/`PageUp`, `Right`/`PageDown`, `Enter`, and `Space` to presenter messages. `Space` is left unbound when `State.headless` is set, because the capture script presses it.
 
 ### Headless rendering
 
